@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060a07">
+<title>Smart Gauge Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the online home of a rider's Smart Gauge: account, Pro, gauges, backups
+   IDEA: same world as the gauge: honeycomb neon art behind frosted glass
+   PICTURE: a sign-in card that looks like the gauge's boot screen; a gold Pro card
+   COLOUR and TYPE: green-black + neon green, Pro in gold; Chakra Petch + Noto Sans Thai
+   LAYOUT: centred column, max 980px, cards stack on phones */
+:root{color-scheme:dark;--ac:#7cff2e;--onAc:#061006;--base:#060a07;--ink:#eef5ec;--mut:#a7b5a9;--card:rgba(10,16,12,.6);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.11);--soft:rgba(255,255,255,.08);--red:#ff4d63;--gold1:#ffd76a;--gold2:#e8a93a}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.55 "Noto Sans Thai","Leelawadee UI","Thonburi",system-ui,sans-serif;overflow-x:clip}
+#bg{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center}
+#bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,7,.25),rgba(6,10,7,.6))}
+.glass{background:var(--card);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border:1px solid var(--line)}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;margin-bottom:18px}
+.logo{font:italic 700 22px/1 "Chakra Petch",sans-serif}.logo b{color:var(--ac);text-shadow:0 0 18px rgba(124,255,46,.5)}
+.grow{flex:1}
+h1{font:700 clamp(28px,4vw,40px)/1.1 "Noto Sans Thai",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{border-radius:24px;padding:20px;box-shadow:0 18px 40px -26px rgba(0,0,0,.7)}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){.g2{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card2);font:600 15px "Noto Sans Thai",sans-serif;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ac);color:var(--onAc);border-color:transparent;box-shadow:0 10px 24px -12px var(--ac)}
+.btn.gold{background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#2a1a00;border-color:transparent}
+.btn.ghost{background:none;border-color:transparent;color:var(--mut)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input[type=email],input[type=password],input[type=text]{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:16px "Noto Sans Thai",sans-serif}
+label.f{display:grid;gap:5px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:4px 0 8px}
+/* auth */
+.auth{max-width:440px;margin:6vh auto 0;text-align:center}
+.auth .boot{font:italic 700 56px/.92 "Chakra Petch",sans-serif;margin:6px 0 4px;text-shadow:0 0 22px rgba(124,255,46,.35)}.auth .boot span{color:var(--ac)}
+.auth form{text-align:left;margin-top:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--soft);margin-top:16px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:none;color:var(--mut);font:600 15px "Noto Sans Thai",sans-serif;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:14px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+/* dashboard */
+.plan{display:inline-flex;align-items:center;padding:3px 12px;border-radius:999px;font:italic 700 14px "Chakra Petch",sans-serif}
+.plan.free{background:var(--soft);color:var(--mut)}.plan.pro{background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#2a1a00}
+.procard{position:relative;overflow:hidden;border:1px solid rgba(255,215,106,.45)}
+.procard::before{content:"";position:absolute;inset:-40% -20% auto auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(rgba(255,215,106,.28),transparent 70%)}
+.price{font:italic 700 46px/1 "Chakra Petch",sans-serif;color:var(--gold1)}.price small{font:500 15px "Noto Sans Thai",sans-serif;color:var(--mut)}
+ul.ck{list-style:none;padding:0;margin:14px 0}ul.ck li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:15px}
+ul.ck li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--gold2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-9' fill='none' stroke='%232a1a00' stroke-width='3'/%3E%3C/svg%3E") center/12px no-repeat}
+.gauge{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.gauge:last-child{border:0}
+.gauge .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(124,255,46,.14);color:var(--ac)}
+.gauge .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.code{font:italic 700 18px "Chakra Petch",monospace;letter-spacing:.06em;word-break:break-all;background:var(--soft);padding:8px 12px;border-radius:12px;margin-top:8px}
+.empty{color:var(--mut);text-align:center;padding:18px 0;font-size:14px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.li:last-child{border:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--base);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div class="wrap">
+ <header class="glass"><div class="logo">SMART <b>GAUGE</b></div><span class="grow"></span><span id="who" style="font-size:14px;color:var(--mut)"></span><button class="btn ghost hide" id="outBtn">ออกจากระบบ</button></header>
+
+ <!-- setup notice (server not configured yet) -->
+ <section class="card glass hide" id="setup">
+  <h1>ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์</h1>
+  <p class="sub">หน้านี้ใช้ Supabase เก็บบัญชีผู้ใช้ ใส่ค่า <b>SUPABASE_URL</b> และ <b>SUPABASE_ANON_KEY</b> ในไฟล์ <code>account.html</code> ก่อน แล้วระบบล็อกอินจะใช้ได้ทันที ขั้นตอนตั้งค่าฐานข้อมูลอยู่ใน README หัวข้อ 7.7</p>
+ </section>
+
+ <!-- auth -->
+ <section class="auth card glass hide" id="auth">
+  <div class="boot">SMART<br><span>GAUGE</span></div>
+  <p class="note" style="margin:6px 0 0">บัญชีเดียว ใช้ได้กับเกจทุกเครื่องของคุณ</p>
+  <div class="seg" id="authSeg"><button data-m="in" class="on">เข้าสู่ระบบ</button><button data-m="up">สมัครสมาชิก</button></div>
+  <form id="authForm" novalidate>
+   <label class="f">อีเมล<input type="email" id="email" autocomplete="email" required></label>
+   <label class="f">รหัสผ่าน<input type="password" id="pass" autocomplete="current-password" minlength="8" required></label>
+   <label class="f hide" id="pass2Row">ยืนยันรหัสผ่าน<input type="password" id="pass2" autocomplete="new-password" minlength="8"></label>
+   <div class="err" id="authErr" role="alert"></div>
+   <button class="btn pri" id="authBtn" style="width:100%">เข้าสู่ระบบ</button>
+   <div class="row" style="justify-content:space-between;margin-top:10px"><button type="button" class="btn ghost" id="forgot" style="min-height:40px;padding:0 4px">ลืมรหัสผ่าน?</button></div>
+   <div class="or">หรือ</div>
+   <button type="button" class="btn" id="google" style="width:100%"><svg viewBox="0 0 24 24"><path d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.1a4.4 4.4 0 0 1-1.9 2.9v2.4h3.1c1.8-1.7 2.7-4.1 2.7-7z" fill="#4285F4" stroke="none"/><path d="M12 21.5c2.6 0 4.7-.9 6.3-2.3l-3.1-2.4c-.9.6-1.9.9-3.2.9-2.5 0-4.6-1.7-5.3-3.9H3.5v2.5A9.5 9.5 0 0 0 12 21.5z" fill="#34A853" stroke="none"/><path d="M6.7 13.8a5.7 5.7 0 0 1 0-3.6V7.7H3.5a9.5 9.5 0 0 0 0 8.6z" fill="#FBBC05" stroke="none"/><path d="M12 6.3c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9.5 9.5 0 0 0 3.5 7.7l3.2 2.5C7.4 8 9.5 6.3 12 6.3z" fill="#EA4335" stroke="none"/></svg>เข้าสู่ระบบด้วย Google</button>
+  </form>
+ </section>
+
+ <!-- dashboard -->
+ <section class="hide" id="dash">
+  <h1>บัญชีของฉัน</h1>
+  <p class="sub">จัดการแพลน เกจของคุณ และรหัส Pro · รหัส Pro ใส่ในเกจครั้งเดียว ใช้ได้ตลอดแม้ไม่มีเน็ต</p>
+  <div class="grid g2">
+   <div class="card glass procard" id="planCard"></div>
+   <div class="card glass"><h2>เพิ่มเกจ</h2>
+    <form id="addForm"><label class="f">รหัสเกจ (ดูได้ที่หน้า “ธีม/ตั้งค่า” ในเว็บของเกจ)<input type="text" id="gid" placeholder="SG-A1B2C3" required style="text-transform:uppercase"></label>
+    <label class="f">ตั้งชื่อ<input type="text" id="gname" placeholder="เวฟคันแดง" maxlength="30"></label>
+    <div class="err" id="addErr" role="alert"></div><button class="btn pri" style="width:100%">เพิ่มเกจเข้าบัญชี</button></form></div>
+  </div>
+  <div class="card glass" style="margin-top:14px"><h2>เกจของฉัน</h2><div id="gauges"><div class="empty">กำลังโหลด…</div></div></div>
+  <div class="card glass" style="margin-top:14px"><h2>สำรองข้อมูลทริป <span class="plan pro" style="margin-left:auto">PRO</span></h2>
+   <p class="note" style="margin:0 0 10px">ในเว็บของเกจ กด “คัดลอกข้อมูลทั้งหมด” แล้วนำมาวางที่นี่ เพื่อเก็บไว้ในบัญชี เปลี่ยนมือถือก็ไม่หาย</p>
+   <textarea id="bkText" rows="3" placeholder="วางข้อมูลที่คัดลอกจากเว็บของเกจ" style="width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px 12px;font:14px ui-monospace,monospace"></textarea>
+   <div class="row" style="margin-top:10px"><button class="btn" id="bkSave">บันทึกขึ้นบัญชี</button></div>
+   <div id="backups" style="margin-top:8px"></div></div>
+ </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ======= ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (Project Settings → API) ======= */
+const SUPABASE_URL='https://ghxisollhetmigifhnuh.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable__EN-Pskrd87MTj_JYNwj9w_daV8XLfp';/* publishable key: ปลอดภัยที่จะอยู่ในหน้าเว็บ (มี RLS) · ห้ามใส่ secret key */
+const PRO_PRICE=690;
+/* ====================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),2600)}
+/* background art: neon honeycomb (same as the gauge's free theme) */
+{let h='';for(let r=0;r<24;r++)for(let c=0;c<16;c++){const x=c*86+(r%2)*43,y=r*74,o=(.05+.18*Math.max(0,1-Math.hypot(c-12,r-2)/12)).toFixed(2);h+=`<polygon points="${x},${y-46} ${x+40},${y-23} ${x+40},${y+23} ${x},${y+46} ${x-40},${y+23} ${x-40},${y-23}" fill="none" stroke="#7cff2e" stroke-width="2" opacity="${o}"/>`}
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" preserveAspectRatio="xMidYMid slice"><rect width="1200" height="1600" fill="#040805"/><defs><radialGradient id="r" cx=".85" cy=".1" r=".8"><stop offset="0" stop-color="#2a6a14" stop-opacity=".7"/><stop offset="1" stop-color="#030604" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7cff2e" stop-opacity="0"/><stop offset="1" stop-color="#7cff2e"/></linearGradient></defs><rect width="1200" height="1600" fill="url(#r)"/>${h}<polygon points="-100,1300 1300,500 1300,620 -100,1460" fill="url(#g)" opacity=".22"/></svg>`;
+ $('bg').style.backgroundImage=`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`}
+
+const show=id=>['setup','auth','dash'].forEach(s=>$(s).classList.toggle('hide',s!==id));
+if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){show('setup');}
+else{
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let mode='in',user=null,profile=null;
+const thaiErr=m=>/Invalid login/i.test(m)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/already registered/i.test(m)?'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบ':/Email not confirmed/i.test(m)?'ยังไม่ได้ยืนยันอีเมล เช็คกล่องจดหมายก่อน':/rate limit/i.test(m)?'ลองบ่อยเกินไป รอสักครู่':m;
+
+$('authSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));
+ $('pass2Row').classList.toggle('hide',mode!=='up');$('authBtn').textContent=mode==='up'?'สมัครสมาชิก':'เข้าสู่ระบบ';$('pass').autocomplete=mode==='up'?'new-password':'current-password';$('authErr').textContent=''});
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('email').value.trim(),pass=$('pass').value;$('authErr').textContent='';
+ if(!/^\S+@\S+\.\S+$/.test(email)){$('authErr').textContent='อีเมลไม่ถูกต้อง';return}if(pass.length<8){$('authErr').textContent='รหัสผ่านอย่างน้อย 8 ตัว';return}
+ if(mode==='up'&&pass!==$('pass2').value){$('authErr').textContent='รหัสผ่านสองช่องไม่ตรงกัน';return}
+ $('authBtn').disabled=true;try{const r=mode==='up'?await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password:pass});
+  if(r.error)throw r.error;if(mode==='up'&&!r.data.session){$('authErr').style.color='var(--ac)';$('authErr').textContent='สมัครแล้ว เปิดอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ'}}
+ catch(err){$('authErr').style.color='';$('authErr').textContent=thaiErr(err.message)}finally{$('authBtn').disabled=false}});
+$('forgot').onclick=async()=>{const email=$('email').value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){$('authErr').textContent='พิมพ์อีเมลก่อน แล้วกดลืมรหัสผ่าน';return}
+ const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});$('authErr').style.color=error?'':'var(--ac)';$('authErr').textContent=error?thaiErr(error.message):'ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว'};
+$('google').onclick=async()=>{const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});if(error)$('authErr').textContent=thaiErr(error.message)};
+$('outBtn').onclick=async()=>{await sb.auth.signOut()};
+
+sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);if(user){show('dash');loadAll()}else show('auth')});
+
+async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};renderPlan();loadGauges();loadBackups()}
+const isPro=()=>profile&&profile.plan==='pro';
+function renderPlan(){const pro=isPro();
+ $('planCard').innerHTML=pro?`<h2>แพลนของคุณ <span class="plan pro" style="margin-left:auto">PRO ตลอดชีพ</span></h2><p class="price" style="font-size:34px">ขอบคุณที่สนับสนุน</p><p class="note">รับรหัส Pro ของแต่ละเกจได้ที่ “เกจของฉัน” ด้านล่าง</p>`
+ :`<h2>อัปเกรดเป็น <span class="plan pro">PRO</span><span class="plan free" style="margin-left:auto">ตอนนี้: FREE</span></h2><div class="price">${PRO_PRICE.toLocaleString()} ฿ <small>จ่ายครั้งเดียว ใช้ได้ตลอด</small></div>
+ <ul class="ck"><li>ธีมรูปครบทุกแบบ + อัปรูปตัวเองเป็นธีม</li><li>โลโก้ตอนเปิดเครื่องเป็นรูปของคุณ</li><li>ทริปในเกจไม่จำกัด (ฟรีเก็บ 5 ทริปล่าสุด)</li><li>สำรองข้อมูลทริปขึ้นบัญชี</li></ul>
+ <button class="btn gold" id="buyBtn" style="width:100%">อัปเกรดเป็น Pro</button><p class="note">ค่าเตือน รหัสเสีย และเกจสด ใช้ฟรีตลอด</p>`;
+ if($('buyBtn'))$('buyBtn').onclick=buy}
+async function buy(){$('buyBtn').disabled=true;try{const{data,error}=await sb.functions.invoke('create-checkout',{body:{plan:'pro_lifetime'}});if(error)throw error;if(data&&data.url)location.href=data.url;else throw new Error('no url')}
+ catch(e){toast('ระบบชำระเงินยังไม่เปิด · ติดต่อทีมงานเพื่อซื้อ Pro')}finally{if($('buyBtn'))$('buyBtn').disabled=false}}
+
+async function loadGauges(){const{data,error}=await sb.from('gauges').select('id,name,created_at,licenses(code,plan,issued_at)').order('created_at');
+ if(error){$('gauges').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`;return}
+ $('gauges').innerHTML=data.length?data.map(g=>{const lic=(g.licenses||[]).find(l=>l.plan==='pro');return`<div class="gauge"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg></div>
+  <div><b>${esc(g.name||'เกจของฉัน')}</b><div class="note" style="margin:0">${esc(g.id)}</div>${lic?`<div class="code">${esc(lic.code)}</div>`:''}</div>
+  <div class="row" style="justify-content:flex-end">${lic?`<button class="btn" data-copy="${esc(lic.code)}">คัดลอกรหัส</button>`:isPro()?`<button class="btn gold" data-issue="${esc(g.id)}">รับรหัส Pro</button>`:''}<button class="btn ghost" data-del="${esc(g.id)}" aria-label="ลบเกจ">ลบ</button></div></div>`}).join('')
+  :'<div class="empty">ยังไม่มีเกจในบัญชี · ใส่รหัสเกจที่ช่องด้านบน</div>'}
+$('gauges').addEventListener('click',async e=>{const c=e.target.closest('[data-copy]'),i=e.target.closest('[data-issue]'),d=e.target.closest('[data-del]');
+ if(c){try{await navigator.clipboard.writeText(c.dataset.copy);toast('คัดลอกรหัสแล้ว นำไปใส่ในเว็บของเกจ')}catch(_){toast('คัดลอกไม่ได้ กดค้างที่รหัสแล้วคัดลอกเอง')}}
+ if(i){i.disabled=true;const{data,error}=await sb.functions.invoke('issue-license',{body:{gauge_id:i.dataset.issue}});i.disabled=false;if(error||!data||!data.code){toast('ออกรหัสไม่สำเร็จ ลองใหม่อีกครั้ง');return}toast('ออกรหัส Pro แล้ว');loadGauges()}
+ if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='ยืนยันลบ';setTimeout(()=>{d.dataset.sure='';d.textContent='ลบ'},3000);return}const{error}=await sb.from('gauges').delete().eq('id',d.dataset.del);if(error)toast('ลบไม่สำเร็จ');else{toast('ลบเกจออกจากบัญชีแล้ว');loadGauges()}}});
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('gid').value.trim().toUpperCase(),name=$('gname').value.trim();$('addErr').textContent='';
+ if(!/^SG-[A-F0-9]{6,12}$/.test(id)){$('addErr').textContent='รหัสเกจต้องเป็นแบบ SG-A1B2C3';return}
+ const{error}=await sb.from('gauges').insert({id,name:name||null,owner:user.id});if(error){$('addErr').textContent=/duplicate|unique/i.test(error.message)?'เกจนี้ถูกเพิ่มเข้าบัญชีแล้ว':error.message;return}
+ $('gid').value='';$('gname').value='';toast('เพิ่มเกจแล้ว');loadGauges()});
+
+async function loadBackups(){const{data,error}=await sb.from('backups').select('id,created_at,size').order('created_at',{ascending:false}).limit(20);
+ $('backups').innerHTML=error?'':data.length?data.map(b=>`<div class="li"><span style="flex:1">${new Date(b.created_at).toLocaleString('th-TH')}</span><span style="color:var(--mut)">${Math.round((b.size||0)/1024)} KB</span><button class="btn" data-dl="${b.id}" style="min-height:36px">คัดลอก</button></div>`).join(''):'<div class="empty">ยังไม่มีข้อมูลสำรอง</div>'}
+$('bkSave').onclick=async()=>{if(!isPro()){toast('สำรองข้อมูลขึ้นบัญชีใช้ได้ใน Pro');return}const t=$('bkText').value.trim();let data;try{data=JSON.parse(t)}catch(_){toast('ข้อมูลไม่ถูกต้อง วางข้อมูลที่คัดลอกจากเว็บของเกจ');return}
+ if(t.length>2e6){toast('ข้อมูลใหญ่เกิน 2 MB');return}const{error}=await sb.from('backups').insert({owner:user.id,data,size:t.length});if(error)toast('บันทึกไม่สำเร็จ: '+error.message);else{$('bkText').value='';toast('สำรองข้อมูลแล้ว');loadBackups()}};
+$('backups').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;const{data,error}=await sb.from('backups').select('data').eq('id',b.dataset.dl).single();if(error)return toast('โหลดไม่สำเร็จ');try{await navigator.clipboard.writeText(JSON.stringify(data.data));toast('คัดลอกข้อมูลสำรองแล้ว')}catch(_){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}});
+}
+}
+</script>
+</body>
+</html>
