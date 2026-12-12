@@ -252,9 +252,14 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
  if($('gvBuy'))$('gvBuy').onclick=buy;
  if($('gvIssue'))$('gvIssue').onclick=()=>issue();
  if($('gvCopy'))$('gvCopy').onclick=()=>copy(lic.code,'คัดลอกรหัส Pro แล้ว');
- if($('gvSend'))$('gvSend').onclick=()=>sendTo(GAUGE_URL);
+ if($('gvSend'))$('gvSend').onclick=askSend;
  if($('gvTry'))$('gvTry').onclick=()=>sendTo(GAUGE_PREVIEW)}
 const GAUGE_URL='http://192.168.4.1/',GAUGE_PREVIEW='https://wuttt22.github.io/smart-gauge/gauge/';
+/* a browser can't check from here whether the gauge is in reach, so ask first instead of landing on "can't reach this page" */
+function askSend(){modal(`<h2>ต่อ WiFi เกจแล้วหรือยัง?</h2>
+ <p style="margin:6px 0 14px;color:var(--mut);font-size:15px;line-height:1.7">มือถือต้องต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> อยู่ และเปิดสวิตช์รถให้เกจติดก่อน ไม่อย่างนั้นจะขึ้นว่า “เปิดหน้าไม่ได้” (ถ้าเจอ กดย้อนกลับได้เลย)</p>
+ <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mDemo">ยังไม่มีเกจ · ลองตัวอย่าง</button><button class="btn gold" id="mGo">ต่อแล้ว ปลดล็อกเลย</button></div>`);
+ $('mGo').onclick=()=>{closeModal();sendTo(GAUGE_URL)};$('mDemo').onclick=()=>{closeModal();sendTo(GAUGE_PREVIEW)}}
 /* open the gauge's own page carrying only the Pro key; it unlocks the gauge and comes straight back */
 function sendTo(base){['gvSend','gvTry'].forEach(i=>{if($(i))$(i).disabled=true});
  try{sessionStorage.setItem('sg_sending',JSON.stringify({id:curG.id,kind:base===GAUGE_URL?'ok':'demo'}))}catch(e){}
