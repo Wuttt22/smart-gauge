@@ -62,6 +62,9 @@ ul.ck li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;bord
 .gauge{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.gauge:last-child{border:0}
 .gauge .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(124,255,46,.14);color:var(--ac)}
 .gauge .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.unlock .btn.big{width:100%;min-height:58px;font-size:18px}
+.usteps{list-style:none;margin:4px 0 16px;padding:0;display:grid;gap:8px}.usteps li{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--mut)}.usteps b{color:var(--ink)}
+.usteps li span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--soft);color:var(--ink)}.usteps li.on span{background:#ffd76a;color:#1a1300}
 .code{font:italic 700 18px "Chakra Petch",monospace;letter-spacing:.06em;word-break:break-all;background:var(--soft);padding:8px 12px;border-radius:12px;margin-top:8px}
 .empty{color:var(--mut);text-align:center;padding:18px 0;font-size:14px}
 .li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.li:last-child{border:0}
@@ -187,7 +190,7 @@ let lastUid=null;
 sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
  if(!user){lastUid=null;show('auth');return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(route)}});
 async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};renderPlan();await loadGauges();loadBackups()}
-const SENT_MSG={ok:'✓ ส่งเข้าเกจแล้ว · เกจจำค่าไว้แล้ว ออกไปขี่ได้เลย',demo:'✓ ทดลองส่งสำเร็จ · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE ก่อนกดส่ง',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
+const SENT_MSG={ok:'✓ ปลดล็อก Pro ในเกจแล้ว · ใช้ได้ถาวรแม้ไม่มีเน็ต',demo:'✓ ทดลองสำเร็จ · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE ก่อนกดปุ่ม',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
 function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})(?:&sent=(ok|demo|part))?$/);
  if(m&&m[2]){try{history.replaceState(null,'','#g='+m[1])}catch(e){}setTimeout(()=>toast(SENT_MSG[m[2]],5000),300)}
  if(m&&user)openGauge(m[1]);else if(user)show('dash')}
@@ -202,10 +205,10 @@ async function setPlan(p){const{error}=await sb.rpc('test_set_plan',{p});if(erro
 function buy(){modal(`<h2>ทดลองซื้อ Pro <span class="testtag" style="margin-left:auto">โหมดทดสอบ</span></h2><div class="price" style="font-size:38px">${PRO_PRICE.toLocaleString()} ฿</div>
  <p style="margin:10px 0;color:var(--mut);font-size:15px">ระบบชำระเงินจริงยังไม่เปิด กด “ยืนยัน” เพื่อเปลี่ยนบัญชีเป็น Pro สำหรับทดสอบ <b style="color:var(--ink)">ไม่มีการเก็บเงิน</b></p>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-close>ยกเลิก</button><button class="btn gold" id="mBuy">ยืนยัน (ทดสอบ)</button></div>`);
- $('mBuy').onclick=async()=>{$('mBuy').disabled=true;if(await setPlan('pro')){closeModal();toast('บัญชีเป็น Pro แล้ว (ทดสอบ) · กดรับรหัส Pro ในหน้าเกจได้เลย');if(curG)openGauge(curG.id)}else $('mBuy').disabled=false}}
+ $('mBuy').onclick=async()=>{$('mBuy').disabled=true;if(await setPlan('pro')){closeModal();toast('บัญชีเป็น Pro แล้ว (ทดสอบ)');if(curG)openGauge(curG.id)}else $('mBuy').disabled=false}}
 const isPro=()=>profile&&profile.plan==='pro';
 function renderPlan(){const pro=isPro();
- $('planCard').innerHTML=pro?`<h2>แพลนของคุณ <span class="plan pro" style="margin-left:auto">PRO ตลอดชีพ</span></h2><p class="price" style="font-size:34px">ขอบคุณที่สนับสนุน</p><p class="note">แตะเกจในรายการด้านล่าง เพื่อตั้งค่าและรับรหัส Pro</p>
+ $('planCard').innerHTML=pro?`<h2>แพลนของคุณ <span class="plan pro" style="margin-left:auto">PRO ตลอดชีพ</span></h2><p class="price" style="font-size:34px">ขอบคุณที่สนับสนุน</p><p class="note">แตะเกจในรายการด้านล่าง แล้วกด “ปลดล็อก Pro เข้าเกจ”</p>
  <div class="row" style="margin-top:12px"><span class="testtag">โหมดทดสอบ</span><button class="btn ghost" id="downBtn" style="min-height:36px">กลับเป็น Free</button></div>`
  :`<h2>อัปเกรดเป็น <span class="plan pro">PRO</span><span class="plan free" style="margin-left:auto">ตอนนี้: FREE</span></h2><div class="price">${PRO_PRICE.toLocaleString()} ฿ <small>จ่ายครั้งเดียว ใช้ได้ตลอด</small></div>
  <ul class="ck"><li>ธีมรูปครบทุกแบบ + อัปรูปตัวเองเป็นธีม</li><li>โลโก้ตอนเปิดเครื่องเป็นรูปของคุณ</li><li>ทริปในเกจไม่จำกัด (ฟรีเก็บ 5 ทริปล่าสุด)</li><li>สำรองข้อมูลทริปขึ้นบัญชี</li></ul>
@@ -216,74 +219,52 @@ function renderPlan(){const pro=isPro();
 let GAUGES=[],curG=null,draft=null;
 async function loadGauges(){const{data,error}=await sb.from('gauges').select('id,name,settings,created_at,licenses(code,plan,issued_at)').order('created_at');
  if(error){$('gauges').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</div>`;return}GAUGES=data;
- $('gauges').innerHTML=data.length?data.map(g=>{const lic=(g.licenses||[]).find(l=>l.plan==='pro'),th=THEMES.find(t=>t[0]===(g.settings||{}).theme)||THEMES[0];return`<div class="gauge" data-open="${esc(g.id)}" role="button" tabindex="0"><div class="ic" style="background:${th[3]};color:#fff"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg></div>
-  <div><b>${esc(g.name||'เกจของฉัน')}</b> ${lic?'<span class="plan pro" style="font-size:11px">PRO</span>':''}<div class="note" style="margin:0">${esc(g.id)} · ${esc(BIKES[(g.settings||{}).bike|0]||BIKES[0])} · ธีม${esc(th[1])}</div></div>
-  <div class="row" style="justify-content:flex-end"><span class="btn" style="pointer-events:none">ตั้งค่า ›</span><button class="btn ghost" data-del="${esc(g.id)}" aria-label="ลบเกจ">ลบ</button></div></div>`}).join('')
+ $('gauges').innerHTML=data.length?data.map(g=>{const lic=(g.licenses||[]).find(l=>l.plan==='pro');return`<div class="gauge" data-open="${esc(g.id)}" role="button" tabindex="0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg></div>
+  <div><b>${esc(g.name||'เกจของฉัน')}</b> ${lic?'<span class="plan pro" style="font-size:11px">PRO</span>':''}<div class="note" style="margin:0">${esc(g.id)} · ${lic?'Pro พร้อมปลดล็อก':'Free'}</div></div>
+  <div class="row" style="justify-content:flex-end"><span class="btn" style="pointer-events:none">${lic?'ปลดล็อก Pro ›':'เปิด ›'}</span><button class="btn ghost" data-del="${esc(g.id)}" aria-label="ลบเกจ">ลบ</button></div></div>`}).join('')
   :'<div class="empty">ยังไม่มีเกจในบัญชี · ใส่รหัสเกจที่ช่องด้านบน</div>'}
 $('gauges').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');
  if(d){e.stopPropagation();if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='ยืนยันลบ';setTimeout(()=>{d.dataset.sure='';d.textContent='ลบ'},3000);return}const{error}=await sb.from('gauges').delete().eq('id',d.dataset.del);if(error)toast('ลบไม่สำเร็จ');else{toast('ลบเกจออกจากบัญชีแล้ว');loadGauges()}return}
  const o=e.target.closest('[data-open]');if(o)location.hash='g='+o.dataset.open});
 $('gauges').addEventListener('keydown',e=>{const o=e.target.closest('[data-open]');if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='g='+o.dataset.open}});
 
-/* ---------- one gauge: settings, Pro code, bundle for the gauge ---------- */
-const BIKES=['WAVE 125i','CLICK 125i','PCX 160','LEAD 125','GIORNO+','CBR150R'];
-const THEMES=[['neon','นีออนรังผึ้ง','#7cff2e','linear-gradient(135deg,#040805,#1c4a10 60%,#7cff2e)'],['carbon','คาร์บอนแข่ง','#ff3b4d','linear-gradient(135deg,#111,#2a2a2e 55%,#e11d2a)'],['synth','ซินธ์เวฟ','#ff4fb0','linear-gradient(180deg,#0d0420,#4a0f5c 45%,#ff4f7a 72%,#ffb14a)'],
- ['night','เมืองกลางคืน','#38cfff','linear-gradient(180deg,#030818,#0c2448 70%,#1b3f6b)'],['race','ลายแข่ง','#ff3b4d','repeating-linear-gradient(120deg,#0c0c0f 0 26px,#e11d2a 26px 52px,#f2f2f2 52px 58px)'],['camo','ลายพราง','#c6e86a','radial-gradient(circle at 25% 30%,#556b3a 0 22%,transparent 23%),radial-gradient(circle at 70% 65%,#1f2618 0 24%,transparent 25%),radial-gradient(circle at 80% 20%,#6b6a45 0 16%,transparent 17%),#3b4a2c'],
- ['gold','ดำทอง','#e8b84a','linear-gradient(135deg,#080706,#3a2a0c 60%,#e8b84a)'],['paper','กระดาษแผนที่','#2f8f46','linear-gradient(135deg,#f6f1e4,#e2dccb)'],['ice','พาสเทลน้ำแข็ง','#1f6fe0','linear-gradient(135deg,#9fd3ff,#c7b8ff 50%,#a8f0e0)']];
-const FREE_THEMES=['neon','carbon','paper'];
-const ALR=[['rpm','รอบสูง','rpm',6000,11500,100,0],['temp','ร้อนจัด','°C',90,120,1,0],['bat','แบตต่ำ','V',11,12.8,.1,1],['afr','AFR บางเกิน','',14.8,17,.1,1]];
-const DEF_SET={bike:0,theme:'neon',al:{rpm:8800,temp:105,bat:12,afr:15.8}};
-function openGauge(id){const g=GAUGES.find(x=>x.id===id);if(!g){toast('ไม่พบเกจนี้ในบัญชี');location.hash='';return}curG=g;
- const s=g.settings||{};draft={name:g.name||'',bike:s.bike|0,theme:s.theme||'neon',al:Object.assign({},DEF_SET.al,s.al||{})};show('gview');renderGauge()}
+/* ---------- one gauge: Pro only (all settings live on the gauge's own page) ---------- */
+function openGauge(id){const g=GAUGES.find(x=>x.id===id);if(!g){toast('ไม่พบเกจนี้ในบัญชี');location.hash='';return}curG=g;show('gview');renderGauge();
+ if(isPro()&&!licOf(g))issue(true)} /* Pro account: make the key right away, while there is still internet */
 $('gvBack').onclick=()=>{location.hash=''};
 const licOf=g=>(g.licenses||[]).find(l=>l.plan==='pro');
+const STEP=(n,t,on)=>`<li class="${on?'on':''}"><span>${n}</span><div>${t}</div></li>`;
 function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
- $('gvBody').innerHTML=`<h1>${esc(draft.name||'เกจของฉัน')}</h1><p class="sub row"><span class="chipid">${esc(g.id)}</span><span class="plan ${lic?'pro':'free'}">${lic?'PRO':'FREE'}</span></p>
- <div class="grid g2">
-  <div class="card glass"><h2>ข้อมูลเกจ</h2><label class="f">ชื่อเกจ<input type="text" id="gvName" maxlength="30" value="${esc(draft.name)}" placeholder="เวฟคันแดง"></label>
-   <label class="f">รุ่นรถ<select id="gvBike">${BIKES.map((b,i)=>`<option value="${i}" ${i===draft.bike?'selected':''}>${b}</option>`).join('')}</select></label></div>
-  <div class="card glass procard"><h2>รหัส Pro ของเกจนี้ <span class="testtag" style="margin-left:auto">โหมดทดสอบ</span></h2>
-   ${lic?`<p class="note" style="margin:0">ออกรหัสเมื่อ ${new Date(lic.issued_at).toLocaleString('th-TH')}</p><div class="code">${esc(lic.code)}</div><div class="row" style="margin-top:10px"><button class="btn gold" id="gvCopy">คัดลอกรหัส</button><button class="btn ghost" id="gvIssue">ออกรหัสใหม่</button></div>`
-   :pro?`<p style="margin:0 0 12px;color:var(--mut)">บัญชีเป็น Pro แล้ว กดรับรหัสเพื่อปลดล็อกเกจเครื่องนี้</p><button class="btn gold" id="gvIssue" style="width:100%">รับรหัส Pro</button>`
-   :`<p style="margin:0 0 12px;color:var(--mut)">เกจนี้ยังเป็น Free · อัปเกรดบัญชีเป็น Pro ก่อน แล้วกลับมารับรหัส</p><button class="btn gold" id="gvBuy" style="width:100%">อัปเกรดเป็น Pro</button>`}</div>
-  <div class="card glass span2"><h2>ธีมบนจอเกจ <span class="note" style="margin:0 0 0 auto">ฟรี 3 แบบ · ที่เหลือต้องเป็น Pro</span></h2><div class="thgrid" id="gvThemes"></div></div>
-  <div class="card glass"><h2>ค่าเตือน</h2>${ALR.map(([k,l,u,mn,mx,st,d])=>`<label class="f"><span class="rl"><span>${l}</span><b id="gvAv-${k}">${draft.al[k].toFixed(d)} ${u}</b></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${draft.al[k]}" data-al="${k}"></label>`).join('')}</div>
-  <div class="card glass" style="border-color:rgba(124,255,46,.45)"><h2>ส่งเข้าเกจ</h2>
-   <ol style="margin:0 0 14px;padding-left:20px;color:var(--mut);font-size:15px;line-height:1.8"><li>เปิดหน้านี้ค้างไว้ แล้วไปตั้งค่า WiFi ของมือถือ ต่อ <b style="color:var(--ink)">SMART-GAUGE</b></li><li>กลับมากดปุ่ม <b style="color:var(--ink)">ส่งเข้าเกจ</b> · จบ เกจรับธีม ค่าเตือน และรหัส Pro ทันที</li></ol>
-   <button class="btn pri" id="gvSend" style="width:100%;min-height:56px;font-size:18px"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>ส่งเข้าเกจ</button>
-   <button class="btn" id="gvTry" style="width:100%;margin-top:8px">ยังไม่มีเกจ? ทดลองกับหน้าตั้งค่าเกจตัวอย่าง</button>
-   <details style="margin-top:12px"><summary class="note" style="cursor:pointer">วิธีสำรอง: คัดลอกชุดตั้งค่าไปวางเอง</summary>
-    <textarea class="bundle" id="gvBundle" readonly aria-label="ชุดตั้งค่า" style="margin-top:8px"></textarea><button class="btn" id="gvCopyB" style="width:100%;margin-top:8px">คัดลอกชุดตั้งค่า</button></details></div>
+ $('gvBody').innerHTML=`<h1>${esc(g.name||'เกจของฉัน')}</h1><p class="sub row"><span class="chipid">${esc(g.id)}</span><span class="plan ${lic?'pro':'free'}">${lic?'PRO':'FREE'}</span><span class="testtag">โหมดทดสอบ</span></p>
+ <div class="card glass procard unlock">
+  <h2>ปลดล็อก Pro ให้เกจนี้</h2>
+  <ol class="usteps">${STEP(1,pro?'ซื้อ Pro แล้ว ✓':'ซื้อ Pro',pro)}${STEP(2,'ต่อ WiFi มือถือเข้า <b>SMART-GAUGE</b> (เปิดหน้านี้ค้างไว้)',false)}${STEP(3,'กดปุ่ม <b>ปลดล็อก Pro เข้าเกจ</b> · เด้งไปแวบเดียวแล้วกลับมาเอง',false)}</ol>
+  ${!pro?`<button class="btn gold big" id="gvBuy">อัปเกรดเป็น Pro · ${PRO_PRICE.toLocaleString()} ฿</button>`
+   :lic?`<button class="btn gold big" id="gvSend"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>ปลดล็อก Pro เข้าเกจ</button>
+     <button class="btn" id="gvTry" style="width:100%;margin-top:8px">ยังไม่มีเกจ? ลองกับหน้าเกจตัวอย่าง</button>`
+   :`<button class="btn gold big" id="gvIssue">กำลังเตรียมกุญแจ Pro…</button>`}
  </div>
- <div class="savebar"><button class="btn pri" id="gvSave" style="box-shadow:0 14px 30px -10px #000">บันทึกการตั้งค่า</button></div>`;
- renderThemesG();$('gvBundle').value=bundle();
- $('gvName').oninput=e=>{draft.name=e.target.value};$('gvBike').onchange=e=>{draft.bike=+e.target.value;$('gvBundle').value=bundle()};
- $('gvBody').querySelectorAll('[data-al]').forEach(r=>r.oninput=e=>{const k=r.dataset.al,a=ALR.find(x=>x[0]===k);draft.al[k]=+r.value;$('gvAv-'+k).textContent=draft.al[k].toFixed(a[6])+' '+a[2];$('gvBundle').value=bundle()});
+ <div class="card glass" style="margin-top:14px"><h2>ตั้งธีม ค่าเตือน รุ่นรถ ทำที่ไหน?</h2>
+  <p style="margin:0;color:var(--mut);font-size:15px;line-height:1.7">ตั้งใน<b style="color:var(--ink)">หน้าของเกจ</b>ได้เลย: ต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด <b style="color:var(--ink)">192.168.4.1</b> → เมนู “ธีม/ตั้งค่า” → กดส่ง เข้าเกจทันที ไม่ต้องใช้เน็ต</p></div>
+ ${lic?`<details class="card glass" style="margin-top:14px"><summary class="note" style="cursor:pointer;margin:0">ใส่รหัส Pro เอง (สำรอง)</summary>
+  <p class="note">ออกเมื่อ ${new Date(lic.issued_at).toLocaleString('th-TH')} · ใส่ได้ที่หน้าเกจ เมนู “ธีม/ตั้งค่า”</p><div class="code">${esc(lic.code)}</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="gvCopy">คัดลอกรหัส</button><button class="btn ghost" id="gvIssue">ออกรหัสใหม่</button></div></details>`:''}`;
  if($('gvBuy'))$('gvBuy').onclick=buy;
- if($('gvIssue'))$('gvIssue').onclick=issue;
+ if($('gvIssue'))$('gvIssue').onclick=()=>issue();
  if($('gvCopy'))$('gvCopy').onclick=()=>copy(lic.code,'คัดลอกรหัส Pro แล้ว');
- $('gvCopyB').onclick=()=>copy($('gvBundle').value,'คัดลอกชุดตั้งค่าแล้ว ไปวางในหน้าตั้งค่าเกจ');
- $('gvSend').onclick=()=>sendTo(GAUGE_URL);$('gvTry').onclick=()=>sendTo(GAUGE_PREVIEW);
- $('gvSave').onclick=()=>saveGauge()}
+ if($('gvSend'))$('gvSend').onclick=()=>sendTo(GAUGE_URL);
+ if($('gvTry'))$('gvTry').onclick=()=>sendTo(GAUGE_PREVIEW)}
 const GAUGE_URL='http://192.168.4.1/',GAUGE_PREVIEW='https://wuttt22.github.io/smart-gauge/gauge/';
-/* save first, then open the gauge's page carrying the settings in the link; the gauge page applies + sends them itself */
-async function sendTo(base){$('gvSend').disabled=true;$('gvTry').disabled=true;
- /* on the gauge WiFi there is usually no internet: try to save, but never let that block the hand-off */
- const code=bundle();await Promise.race([saveGauge(true).catch(()=>false),new Promise(r=>setTimeout(r,2500))]);
+/* open the gauge's own page carrying only the Pro key; it unlocks the gauge and comes straight back */
+function sendTo(base){['gvSend','gvTry'].forEach(i=>{if($(i))$(i).disabled=true});
  try{sessionStorage.setItem('sg_sending',JSON.stringify({id:curG.id,kind:base===GAUGE_URL?'ok':'demo'}))}catch(e){}
- location.href=base+'#cfg='+code}
-/* the gauge page sends us back with history.back() on success (page comes from memory, so no internet needed) */
+ location.href=base+'#cfg='+bundle()}
 addEventListener('pageshow',()=>{['gvSend','gvTry'].forEach(i=>{if($(i))$(i).disabled=false});
  let f=null;try{f=JSON.parse(sessionStorage.getItem('sg_sending')||'null');sessionStorage.removeItem('sg_sending')}catch(e){}
  if(f&&!/&sent=/.test(location.hash))setTimeout(()=>toast(SENT_MSG[f.kind]||SENT_MSG.ok,5000),300)});
-function renderThemesG(){const lic=licOf(curG);$('gvThemes').innerHTML=THEMES.map(([id,n,ac,bg])=>{const locked=!FREE_THEMES.includes(id)&&!lic;return`<button class="tht ${draft.theme===id?'on':''} ${locked?'locked':''}" data-th="${id}" style="background:${bg}" aria-label="ธีม ${n}${locked?' (ต้องเป็น Pro)':''}">${locked?'<span class="lk plan pro">PRO</span>':''}<span class="nm"><i style="background:${ac}"></i>${n}</span></button>`}).join('');
- $('gvThemes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const id=b.dataset.th;if(!FREE_THEMES.includes(id)&&!licOf(curG)){toast('ธีมนี้ต้องเป็น Pro · รับรหัส Pro ของเกจนี้ก่อน');return}draft.theme=id;renderThemesG();$('gvBundle').value=bundle()}}
-async function issue(){const b=$('gvIssue');b.disabled=true;const{data,error}=await sb.rpc('issue_test_license',{gid:curG.id});b.disabled=false;
- if(error){toast(/not pro/.test(error.message)?'บัญชียังไม่เป็น Pro':'ออกรหัสไม่สำเร็จ: '+error.message);return}toast('ออกรหัส Pro แล้ว');await loadGauges();openGauge(curG.id)}
-async function saveGauge(beforeSend){const b=$('gvSave');b.disabled=true;const settings={bike:draft.bike,theme:draft.theme,al:draft.al};
- const{error}=await sb.from('gauges').update({name:draft.name.trim()||null,settings}).eq('id',curG.id);b.disabled=false;
- if(error){toast('บันทึกไม่สำเร็จ: '+error.message);return false}if(beforeSend)return true;toast('บันทึกแล้ว');await loadGauges();openGauge(curG.id);return true}
-function bundle(){const lic=licOf(curG),o={v:1,id:curG.id,name:draft.name.trim(),bike:draft.bike,theme:draft.theme,al:draft.al,code:lic?lic.code:null};
+async function issue(quiet){const b=$('gvIssue');if(b)b.disabled=true;const{data,error}=await sb.rpc('issue_test_license',{gid:curG.id});if(b)b.disabled=false;
+ if(error){toast(/not pro/.test(error.message)?'บัญชียังไม่เป็น Pro':'เตรียมกุญแจ Pro ไม่สำเร็จ: '+error.message);return}if(!quiet)toast('ออกรหัส Pro ใหม่แล้ว');await loadGauges();if(curG)openGauge(curG.id)}
+function bundle(){const lic=licOf(curG),o={v:1,id:curG.id,code:lic?lic.code:null};
  return'SGCFG1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(_){toast('คัดลอกไม่ได้ กดค้างที่ข้อความแล้วคัดลอกเอง')}}
 $('addForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('gid').value.trim().toUpperCase(),name=$('gname').value.trim();$('addErr').textContent='';

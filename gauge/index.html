@@ -527,7 +527,7 @@ const isPro=()=>GI&&GI.license&&GI.license.plan==='pro';
 async function fetchInfo(){try{GI=await api('/api/info');renderGauge();renderThemes()}catch(e){GI=null;renderGauge()}}
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
 function renderGauge(){const el=$('gaugeCard');
- if(!WS){el.innerHTML=`<h2>เกจของฉัน</h2><div class="row" style="justify-content:space-between"><p style="margin:0;color:var(--mut);font-size:14px;flex:1 1 220px">เชื่อมต่อเกจก่อน เพื่อส่งธีม ส่งโลโก้ ปลดล็อก Pro และดึงทริปที่เกจบันทึกไว้</p><button class="btn pri" id="gcConn">เชื่อมต่อเกจ</button></div>${importBlock()}`;$('gcConn').onclick=connect;bindImport();return}
+ if(!WS){el.innerHTML=`<h2>เกจของฉัน</h2><div class="row" style="justify-content:space-between"><p style="margin:0;color:var(--mut);font-size:14px;flex:1 1 220px">เชื่อมต่อเกจก่อน เพื่อส่งธีม ส่งโลโก้ ปลดล็อก Pro และดึงทริปที่เกจบันทึกไว้</p><button class="btn pri" id="gcConn">เชื่อมต่อเกจ</button></div>`;$('gcConn').onclick=connect;return}
  if(!GI){el.innerHTML='<h2>เกจของฉัน</h2><p class="note" style="margin:0">กำลังอ่านข้อมูลเกจ…</p>';return}
  const st=GI.storage||{},pct=st.total?Math.min(100,st.used/st.total*100):0,lic=GI.license||{};
  el.innerHTML=`<h2>เกจของฉัน <span class="plan ${isPro()?'prob':'free'}" style="margin-left:auto">${isPro()?'PRO':'FREE'}</span></h2>
@@ -536,7 +536,7 @@ function renderGauge(){const el=$('gaugeCard');
   <div class="row" style="margin-top:12px"><button class="btn pri" id="gcTheme">ส่งธีมที่เลือกเข้าเกจ</button><button class="btn" id="gcLogo">โลโก้เปิดเครื่อง <em class="pro" style="margin:0">PRO</em></button></div></div></div>
  ${isPro()?'':`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>ปลดล็อก Pro: ธีมทั้งหมด · อัปรูปเป็นธีม · โลโก้เปิดเครื่อง · ทริปไม่จำกัด</span></div>
   <div class="row"><input type="text" id="gcCode" placeholder="ใส่รหัส Pro" autocomplete="off" style="flex:1 1 200px;text-transform:uppercase"><button class="btn pri" id="gcUnlock">ปลดล็อก</button></div>
-  <p class="note">ยังไม่มีรหัส? ซื้อและรับรหัสได้ที่หน้าบัญชี <a href="${ACCOUNT_URL}" style="color:var(--ac)" target="_blank" rel="noopener">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> (ต้องใช้เน็ต) โดยใช้รหัสเกจด้านบน</p></div>`}${importBlock()}`;bindImport();
+  <p class="note">ยังไม่มีรหัส? ซื้อและรับรหัสได้ที่หน้าบัญชี <a href="${ACCOUNT_URL}" style="color:var(--ac)" target="_blank" rel="noopener">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> (ต้องใช้เน็ต) แล้วกด “ปลดล็อก Pro เข้าเกจ” · หรือพิมพ์รหัสเองที่ช่องนี้</p></div>`}`;
  $('gcTheme').onclick=pushTheme;$('gcLogo').onclick=()=>{if(!isPro()){toast('โลโก้เปิดเครื่องใช้ได้ใน Pro');return}$('logoIn').click()};
  if($('gcUnlock'))$('gcUnlock').onclick=unlock}
 /* settings bundle from the online account page (SGCFG1.<base64url JSON>) — pasted while offline */
@@ -551,9 +551,11 @@ function applyLocal(o){if(Number.isInteger(o.bike)&&BIKES[o.bike]){S.bike=o.bike
  if(PRESETS.some(p=>p.id===o.theme)){S.theme=o.theme;S.acc=null}save();applyTheme()}
 /* returns [{label, ok, note}] for each thing sent to the gauge */
 async function sendToGauge(o,step){const out=[];
- if(o.code){step&&step('รหัส Pro');try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code:o.code})});out.push({label:'ปลดล็อก Pro',ok:!!(r&&r.ok),note:r&&!r.ok?(r.error||'เกจไม่รับรหัสนี้'):''})}catch(e){out.push({label:'ปลดล็อก Pro',ok:false,note:e.message})}}
- step&&step('ค่าเตือนและรุ่นรถ');send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});out.push({label:'ค่าเตือน + รุ่นรถ',ok:true});
- await fetchInfo();step&&step('ธีม');const ok=await pushTheme(true);out.push({label:'ธีม '+curTheme().name,ok,note:ok?'':(isProTheme(curTheme())&&!isPro()?'ธีมนี้ต้องเป็น Pro':'ส่งไม่สำเร็จ')});return out}
+ if(o.code){step&&step('กุญแจ Pro');try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code:o.code})});out.push({label:'ปลดล็อก Pro',ok:!!(r&&r.ok),note:r&&!r.ok?(r.error||'เกจไม่รับรหัสนี้'):''})}catch(e){out.push({label:'ปลดล็อก Pro',ok:false,note:e.message})}}
+ if(o.al||Number.isInteger(o.bike)){step&&step('ค่าเตือนและรุ่นรถ');send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});out.push({label:'ค่าเตือน + รุ่นรถ',ok:true})}
+ await fetchInfo();
+ if(o.theme){step&&step('ธีม');const ok=await pushTheme(true);out.push({label:'ธีม '+curTheme().name,ok,note:ok?'':(isProTheme(curTheme())&&!isPro()?'ธีมนี้ต้องเป็น Pro':'ส่งไม่สำเร็จ')})}
+ return out}
 async function importBundle(t){let o;try{o=parseBundle(t)}catch(e){toast(e.message||'อ่านชุดตั้งค่าไม่ได้');return}
  if(GI&&GI.id&&GI.id!==o.id){toast('ชุดนี้เป็นของเกจ '+o.id+' แต่ที่ต่ออยู่คือ '+GI.id);return}
  applyLocal(o);if(!WS){toast('นำเข้าในหน้านี้แล้ว · ต่อเกจแล้วกดนำเข้าอีกครั้ง เพื่อส่งเข้าเกจ');return}
@@ -574,11 +576,12 @@ async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.a
  busy('กำลังส่งเข้าเกจ…');
  try{o=parseBundle(code)}catch(e){fail('อ่านการตั้งค่าไม่ได้',e.message);return}
  applyLocal(o);
- if(!onGaugeHost()){await new Promise(r=>setTimeout(r,700));done('ส่งแล้ว (ทดลอง)','หน้าตัวอย่าง · ไม่ได้ต่อเกจจริง','demo');return}
+ if(!onGaugeHost()){await new Promise(r=>setTimeout(r,700));done(o.code?'ปลดล็อก Pro แล้ว (ทดลอง)':'ส่งแล้ว (ทดลอง)','หน้าตัวอย่าง · ไม่ได้ต่อเกจจริง','demo');return}
+ if(!o.code&&!o.theme&&!o.al){fail('ไม่มีอะไรให้ส่ง','บัญชียังไม่มีกุญแจ Pro ของเกจนี้');return}
  const ok=await waitWS(12000);if(!ok){fail('หาเกจไม่เจอ','ต่อ WiFi SMART-GAUGE แล้วกดลองอีกครั้ง');return}
  await fetchInfo();if(GI&&GI.id&&GI.id!==o.id){fail('เกจไม่ตรงกัน','การตั้งค่านี้เป็นของ '+o.id+' แต่ต่ออยู่กับ '+GI.id);return}
  const res=await sendToGauge(o,s=>busy('กำลังส่ง'+s+'…'));const bad=res.filter(x=>!x.ok);
- if(!bad.length)done('ส่งแล้ว','เกจจำค่าไว้แล้ว · กำลังกลับหน้าบัญชี','ok');
+ if(!bad.length)done(o.code?'ปลดล็อก Pro แล้ว':'ส่งแล้ว','เกจจำไว้ถาวร · กำลังกลับหน้าบัญชี','ok');
  else fail('ส่งได้บางส่วน',bad.map(x=>x.label+(x.note?' — '+x.note:'')).join(' · '))}
 function renderTo(canvas,src,fit,dimRGBA){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height,s=fit==='cover'?Math.max(W/im.width,H/im.height):Math.min(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
  x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dimRGBA){x.fillStyle=dimRGBA;x.fillRect(0,0,W,H)}res()};im.onerror=rej;im.src=src})}
