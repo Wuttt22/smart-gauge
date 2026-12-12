@@ -190,7 +190,7 @@ let lastUid=null;
 sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
  if(!user){lastUid=null;show('auth');return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(route)}});
 async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};renderPlan();await loadGauges();loadBackups()}
-const SENT_MSG={ok:'✓ ปลดล็อก Pro ในเกจแล้ว · ใช้ได้ถาวรแม้ไม่มีเน็ต',demo:'✓ ทดลองสำเร็จ · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE ก่อนกดปุ่ม',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
+const SENT_MSG={ok:'✓ ปลดล็อก Pro ในเกจแล้ว · ใช้ได้ถาวรแม้ไม่มีเน็ต',demo:'✓ ปลดล็อก Pro ในเกจจำลองแล้ว · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE แล้วกด “ต่อแล้ว”',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
 function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})(?:&sent=(ok|demo|part))?$/);
  if(m&&m[2]){try{history.replaceState(null,'','#g='+m[1])}catch(e){}setTimeout(()=>toast(SENT_MSG[m[2]],5000),300)}
  if(m&&user)openGauge(m[1]);else if(user)show('dash')}
@@ -241,11 +241,12 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
   <ol class="usteps">${STEP(1,pro?'ซื้อ Pro แล้ว ✓':'ซื้อ Pro',pro)}${STEP(2,'ต่อ WiFi มือถือเข้า <b>SMART-GAUGE</b> (เปิดหน้านี้ค้างไว้)',false)}${STEP(3,'กดปุ่ม <b>ปลดล็อก Pro เข้าเกจ</b> · เด้งไปแวบเดียวแล้วกลับมาเอง',false)}</ol>
   ${!pro?`<button class="btn gold big" id="gvBuy">อัปเกรดเป็น Pro · ${PRO_PRICE.toLocaleString()} ฿</button>`
    :lic?`<button class="btn gold big" id="gvSend"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>ปลดล็อก Pro เข้าเกจ</button>
-     <button class="btn" id="gvTry" style="width:100%;margin-top:8px">ยังไม่มีเกจ? ลองกับหน้าเกจตัวอย่าง</button>`
+     <button class="btn" id="gvTry" style="width:100%;margin-top:8px">ยังไม่มีเกจ? ลองกับเกจจำลอง</button>`
    :`<button class="btn gold big" id="gvIssue">กำลังเตรียมกุญแจ Pro…</button>`}
  </div>
  <div class="card glass" style="margin-top:14px"><h2>ตั้งธีม ค่าเตือน รุ่นรถ ทำที่ไหน?</h2>
-  <p style="margin:0;color:var(--mut);font-size:15px;line-height:1.7">ตั้งใน<b style="color:var(--ink)">หน้าของเกจ</b>ได้เลย: ต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด <b style="color:var(--ink)">192.168.4.1</b> → เมนู “ธีม/ตั้งค่า” → กดส่ง เข้าเกจทันที ไม่ต้องใช้เน็ต</p></div>
+  <p style="margin:0;color:var(--mut);font-size:15px;line-height:1.7">ตั้งใน<b style="color:var(--ink)">หน้าของเกจ</b>ได้เลย: ต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด <b style="color:var(--ink)">192.168.4.1</b> → เมนู “ธีม/ตั้งค่า” → กดส่ง เข้าเกจทันที ไม่ต้องใช้เน็ต</p>
+  <a class="btn" href="${GAUGE_PREVIEW}#set" style="width:100%;margin-top:12px">ยังไม่มีเกจ? เปิดหน้าเกจกับเกจจำลอง</a></div>
  ${lic?`<details class="card glass" style="margin-top:14px"><summary class="note" style="cursor:pointer;margin:0">ใส่รหัส Pro เอง (สำรอง)</summary>
   <p class="note">ออกเมื่อ ${new Date(lic.issued_at).toLocaleString('th-TH')} · ใส่ได้ที่หน้าเกจ เมนู “ธีม/ตั้งค่า”</p><div class="code">${esc(lic.code)}</div>
   <div class="row" style="margin-top:10px"><button class="btn" id="gvCopy">คัดลอกรหัส</button><button class="btn ghost" id="gvIssue">ออกรหัสใหม่</button></div></details>`:''}`;
@@ -258,7 +259,7 @@ const GAUGE_URL='http://192.168.4.1/',GAUGE_PREVIEW='https://wuttt22.github.io/s
 /* a browser can't check from here whether the gauge is in reach, so ask first instead of landing on "can't reach this page" */
 function askSend(){modal(`<h2>ต่อ WiFi เกจแล้วหรือยัง?</h2>
  <p style="margin:6px 0 14px;color:var(--mut);font-size:15px;line-height:1.7">มือถือต้องต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> อยู่ และเปิดสวิตช์รถให้เกจติดก่อน ไม่อย่างนั้นจะขึ้นว่า “เปิดหน้าไม่ได้” (ถ้าเจอ กดย้อนกลับได้เลย)</p>
- <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mDemo">ยังไม่มีเกจ · ลองตัวอย่าง</button><button class="btn gold" id="mGo">ต่อแล้ว ปลดล็อกเลย</button></div>`);
+ <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mDemo">ยังไม่มีเกจ · ใช้เกจจำลอง</button><button class="btn gold" id="mGo">ต่อแล้ว ปลดล็อกเลย</button></div>`);
  $('mGo').onclick=()=>{closeModal();sendTo(GAUGE_URL)};$('mDemo').onclick=()=>{closeModal();sendTo(GAUGE_PREVIEW)}}
 /* open the gauge's own page carrying only the Pro key; it unlocks the gauge and comes straight back */
 function sendTo(base){['gvSend','gvTry'].forEach(i=>{if($(i))$(i).disabled=true});

@@ -141,6 +141,10 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;color:var(--mut)}
 .seg button.on{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -2px rgba(0,0,0,.3)}
 input[type=range]{width:100%;accent-color:var(--ac);height:28px}
+.simtag{font:700 11px sans-serif;letter-spacing:.04em;padding:3px 8px;border-radius:99px;background:#ffd76a;color:#1a1300;margin-left:8px}
+.simbox{margin:0 0 14px}.simbox canvas{width:100%;max-width:480px;aspect-ratio:3/2;display:block;border-radius:14px;border:6px solid #111;box-shadow:0 0 0 1px var(--line),0 18px 40px -16px #000;background:#000}
+.lnk{background:none;border:0;color:var(--ac);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+body.sim .dot.on{background:#ffd76a;box-shadow:0 0 10px #ffd76a}
 .hand{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:#070a08;padding:16px}.hand.on{display:grid}
 .hand .card{width:min(360px,100%);background:#0f1511;text-align:center;padding:28px 22px}.hand h2{font-size:20px;color:#eef3ea;margin:14px 0 4px}
 body.handing>*:not(.hand):not(.toast){visibility:hidden}
@@ -447,7 +451,7 @@ async function pullTrips(){if(!WS){toast('เชื่อมต่อเกจ�
  try{const list=await api('/api/trips'),gid=(GI&&GI.id)||'gauge',mine=LS.get('trips',[]),have=new Set(mine.map(t=>String(t.id)));let got=0;
   const todo=(Array.isArray(list)?list:[]).filter(t=>!have.has(gid+'-'+t.id));
   for(const[i,t]of todo.entries()){$('pullNote').textContent=`กำลังดึงทริป ${i+1}/${todo.length}…`;const d=await api('/api/trips/'+encodeURIComponent(t.id),{timeout:20000});
-   mine.unshift({id:gid+'-'+t.id,date:d.date||t.date,dist:+d.dist||0,dur:+d.dur||0,max:+d.max||0,avg:+d.avg||0,kml:+d.kml||0,bike:d.bike||BIKES[S.bike][0],pts:Array.isArray(d.pts)?d.pts.slice(0,1500):[]});got++}
+   mine.unshift({id:gid+'-'+t.id,date:d.date||t.date,dist:+d.dist||0,dur:+d.dur||0,max:+d.max||0,avg:+d.avg||0,kml:+d.kml||0,bike:d.bike||BIKES[S.bike][0],pts:Array.isArray(d.pts)?d.pts.slice(0,1500).map(p=>Array.isArray(p)?p:[p.lat,p.lon,p.s||0]).filter(p=>isFinite(p[0])&&isFinite(p[1])):[]});got++}
   mine.sort((a,b)=>new Date(b.date)-new Date(a.date));if(!LS.set('trips',mine.slice(0,200))){toast('พื้นที่ในมือถือเต็ม ลบทริปเก่าก่อน');return}
   $('pullNote').textContent=got?`ดึงมาใหม่ ${got} ทริป`:'ไม่มีทริปใหม่ในเกจ';renderTrips()}
  catch(e){$('pullNote').textContent='';toast('ดึงทริปไม่สำเร็จ: '+e.message)}finally{b.disabled=!WS}}
@@ -522,15 +526,16 @@ $('wipeBtn').onclick=()=>{if(!confirmBox('ลบทริป การเติ�
 const ACCOUNT_URL='https://wuttt22.github.io/smart-gauge/';/* หน้าบัญชีออนไลน์ (GitHub Pages) */
 let GI=null;
 const apiBase=()=>location.protocol==='http:'&&location.hostname===S.ip?'':'http://'+S.ip;
-async function api(path,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),opt.timeout||8000);try{const r=await fetch(apiBase()+path,{...opt,signal:c.signal,headers:opt.body?{'Content-Type':'application/json'}:undefined});if(!r.ok)throw new Error('HTTP '+r.status);const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}finally{clearTimeout(t)}}
+async function api(path,opt={}){if(SIM.on)return simApi(path,opt);const c=new AbortController(),t=setTimeout(()=>c.abort(),opt.timeout||8000);try{const r=await fetch(apiBase()+path,{...opt,signal:c.signal,headers:opt.body?{'Content-Type':'application/json'}:undefined});if(!r.ok)throw new Error('HTTP '+r.status);const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}finally{clearTimeout(t)}}
 const isPro=()=>GI&&GI.license&&GI.license.plan==='pro';
 async function fetchInfo(){try{GI=await api('/api/info');renderGauge();renderThemes()}catch(e){GI=null;renderGauge()}}
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
 function renderGauge(){const el=$('gaugeCard');
- if(!WS){el.innerHTML=`<h2>เกจของฉัน</h2><div class="row" style="justify-content:space-between"><p style="margin:0;color:var(--mut);font-size:14px;flex:1 1 220px">เชื่อมต่อเกจก่อน เพื่อส่งธีม ส่งโลโก้ ปลดล็อก Pro และดึงทริปที่เกจบันทึกไว้</p><button class="btn pri" id="gcConn">เชื่อมต่อเกจ</button></div>`;$('gcConn').onclick=connect;return}
+ if(!WS){el.innerHTML=`<h2>เกจของฉัน</h2><div class="row" style="justify-content:space-between"><p style="margin:0;color:var(--mut);font-size:14px;flex:1 1 220px">เชื่อมต่อเกจก่อน เพื่อส่งธีม ส่งโลโก้ ปลดล็อก Pro และดึงทริปที่เกจบันทึกไว้</p><button class="btn pri" id="gcConn">${onGaugeHost()?'เชื่อมต่อเกจ':'ลองกับเกจจำลอง'}</button></div>`;$('gcConn').onclick=connect;return}
  if(!GI){el.innerHTML='<h2>เกจของฉัน</h2><p class="note" style="margin:0">กำลังอ่านข้อมูลเกจ…</p>';return}
  const st=GI.storage||{},pct=st.total?Math.min(100,st.used/st.total*100):0,lic=GI.license||{};
- el.innerHTML=`<h2>เกจของฉัน <span class="plan ${isPro()?'prob':'free'}" style="margin-left:auto">${isPro()?'PRO':'FREE'}</span></h2>
+ el.innerHTML=`<h2>เกจของฉัน ${SIM.on?'<span class="simtag">จำลอง</span>':''}<span class="plan ${isPro()?'prob':'free'}" style="margin-left:auto">${isPro()?'PRO':'FREE'}</span></h2>
+ ${SIM.on?`<div class="simbox"><canvas id="simScr" width="480" height="320" aria-label="จอเกจจำลอง"></canvas><p class="note" style="margin:6px 0 0">จอเกจจำลอง · หน้าตาที่จะขึ้นบนจอจริงหลังกด “ส่งธีมที่เลือกเข้าเกจ” · <button class="lnk" id="simReset">ล้างเกจจำลอง</button></p></div>`:''}
  <div class="grid g2 stackm"><div class="kv"><span>รหัสเกจ</span><b class="num">${esc(GI.id||'-')}</b><span>เฟิร์มแวร์</span><b>${esc(GI.fw||'-')}</b><span>ธีมในเกจ</span><b>${esc((GI.theme&&GI.theme.name)||'-')}</b><span>ทริปในเกจ</span><b>${GI.trips|0} ทริป</b>${lic.email?`<span>บัญชี</span><b>${esc(lic.email)}</b>`:''}</div>
  <div><div class="lbl"><span>พื้นที่ในเกจ</span><span>${st.total?kb(st.used)+' / '+kb(st.total):'-'}</span></div><div class="bar"><i style="width:${pct}%"></i></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="gcTheme">ส่งธีมที่เลือกเข้าเกจ</button><button class="btn" id="gcLogo">โลโก้เปิดเครื่อง <em class="pro" style="margin:0">PRO</em></button></div></div></div>
@@ -538,7 +543,7 @@ function renderGauge(){const el=$('gaugeCard');
   <div class="row"><input type="text" id="gcCode" placeholder="ใส่รหัส Pro" autocomplete="off" style="flex:1 1 200px;text-transform:uppercase"><button class="btn pri" id="gcUnlock">ปลดล็อก</button></div>
   <p class="note">ยังไม่มีรหัส? ซื้อและรับรหัสได้ที่หน้าบัญชี <a href="${ACCOUNT_URL}" style="color:var(--ac)" target="_blank" rel="noopener">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> (ต้องใช้เน็ต) แล้วกด “ปลดล็อก Pro เข้าเกจ” · หรือพิมพ์รหัสเองที่ช่องนี้</p></div>`}`;
  $('gcTheme').onclick=pushTheme;$('gcLogo').onclick=()=>{if(!isPro()){toast('โลโก้เปิดเครื่องใช้ได้ใน Pro');return}$('logoIn').click()};
- if($('gcUnlock'))$('gcUnlock').onclick=unlock}
+ if($('gcUnlock'))$('gcUnlock').onclick=unlock;if($('simReset'))$('simReset').onclick=resetSim}
 /* settings bundle from the online account page (SGCFG1.<base64url JSON>) — pasted while offline */
 const importBlock=()=>`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>นำเข้าจากบัญชี (ชื่อ รุ่นรถ ธีม ค่าเตือน และรหัส Pro)</span></div>
  <div class="row"><input type="text" id="impIn" placeholder="วางชุดตั้งค่า SGCFG1…" autocomplete="off" style="flex:1 1 220px"><button class="btn pri" id="impBtn">นำเข้า</button></div>
@@ -562,7 +567,7 @@ async function importBundle(t){let o;try{o=parseBundle(t)}catch(e){toast(e.messa
  const r=await sendToGauge(o);toast(r.every(x=>x.ok)?'ส่งการตั้งค่าเข้าเกจแล้ว':'ส่งได้บางส่วน: '+r.filter(x=>!x.ok).map(x=>x.label).join(', '))}
 
 /* one-tap hand-off: the account page opens http://<gauge>/#cfg=SGCFG1… — apply + send automatically */
-const onGaugeHost=()=>location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+function onGaugeHost(){return location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)}
 function waitWS(ms){return new Promise(res=>{const t0=Date.now(),iv=setInterval(()=>{if(WS&&WS.readyState===1){clearInterval(iv);res(true)}else if(Date.now()-t0>ms){clearInterval(iv);res(false)}},250)})}
 /* silent receiver: one small card over a blank screen; success → straight back to the account page */
 async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.add('on');document.body.classList.add('handing');
@@ -576,12 +581,12 @@ async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.a
  busy('กำลังส่งเข้าเกจ…');
  try{o=parseBundle(code)}catch(e){fail('อ่านการตั้งค่าไม่ได้',e.message);return}
  applyLocal(o);
- if(!onGaugeHost()){await new Promise(r=>setTimeout(r,700));done(o.code?'ปลดล็อก Pro แล้ว (ทดลอง)':'ส่งแล้ว (ทดลอง)','หน้าตัวอย่าง · ไม่ได้ต่อเกจจริง','demo');return}
+ if(!onGaugeHost()&&!SIM.on)startSim(o.id);
  if(!o.code&&!o.theme&&!o.al){fail('ไม่มีอะไรให้ส่ง','บัญชียังไม่มีกุญแจ Pro ของเกจนี้');return}
  const ok=await waitWS(12000);if(!ok){fail('หาเกจไม่เจอ','ต่อ WiFi SMART-GAUGE แล้วกดลองอีกครั้ง');return}
  await fetchInfo();if(GI&&GI.id&&GI.id!==o.id){fail('เกจไม่ตรงกัน','การตั้งค่านี้เป็นของ '+o.id+' แต่ต่ออยู่กับ '+GI.id);return}
  const res=await sendToGauge(o,s=>busy('กำลังส่ง'+s+'…'));const bad=res.filter(x=>!x.ok);
- if(!bad.length)done(o.code?'ปลดล็อก Pro แล้ว':'ส่งแล้ว','เกจจำไว้ถาวร · กำลังกลับหน้าบัญชี','ok');
+ if(!bad.length)done((o.code?'ปลดล็อก Pro แล้ว':'ส่งแล้ว')+(SIM.on?' (เกจจำลอง)':''),SIM.on?'เกจจำลองรับแล้ว · กำลังกลับหน้าบัญชี':'เกจจำไว้ถาวร · กำลังกลับหน้าบัญชี',SIM.on?'demo':'ok');
  else fail('ส่งได้บางส่วน',bad.map(x=>x.label+(x.note?' — '+x.note:'')).join(' · '))}
 function renderTo(canvas,src,fit,dimRGBA){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height,s=fit==='cover'?Math.max(W/im.width,H/im.height):Math.min(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
  x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dimRGBA){x.fillStyle=dimRGBA;x.fillRect(0,0,W,H)}res()};im.onerror=rej;im.src=src})}
@@ -597,22 +602,77 @@ $('logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
 async function unlock(){const code=$('gcCode').value.trim().toUpperCase().replace(/\s+/g,'');if(code.length<12){toast('รหัสสั้นเกินไป ตรวจสอบอีกครั้ง');return}
  $('gcUnlock').disabled=true;try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code})});if(r&&r.ok){toast('ปลดล็อก Pro แล้ว ใช้ได้ตลอดแม้ไม่มีเน็ต');fetchInfo()}else toast((r&&r.error)||'รหัสไม่ถูกต้อง หรือไม่ใช่ของเกจเครื่องนี้')}catch(e){toast('ติดต่อเกจไม่ได้: '+e.message)}finally{if($('gcUnlock'))$('gcUnlock').disabled=false}}
 
+/* ---------- SIMULATED GAUGE (no hardware yet) ----------
+   A pretend gauge inside the browser that speaks the same WebSocket + HTTP API as the real ESP32,
+   so every button can be tried now. Only used when the page is NOT served by a real gauge. Clearly labelled "จำลอง". */
+const SIM={on:false,timer:null,t:0,dist:0,fuel:3.4,temp:58};
+const simHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+function simState(){let g=LS.get('simgauge',null);if(!g||!g.id){g={id:'SG-'+simHex(3),license:null,theme:null,logo:false,trips:simTrips()};simSave(g)}return g}
+function simSave(g){if(!LS.set('simgauge',g))LS.set('simgauge',{...g,theme:g.theme&&{...g.theme,img:null}})}
+const HOME={lat:7.0086,lon:100.4747};/* หาดใหญ่ */
+function loopPt(d,r){const a=d/(r*1000);return{lat:HOME.lat+Math.sin(a)*r/111.32,lon:HOME.lon+(Math.cos(a)-1)*r/(111.32*Math.cos(HOME.lat*Math.PI/180))}}
+function simTrips(){const out=[];for(let k=0;k<2;k++){const km=[6.4,12.8][k],pts=[];for(let d=0;d<=km*1000;d+=60){const p=loopPt(d,0.9+k*0.6);pts.push([+p.lat.toFixed(6),+p.lon.toFixed(6),Math.round(30+25*Math.abs(Math.sin(d/700)))])}
+  out.push({id:'T'+(k+1),date:new Date(Date.now()-(k+1)*86400000-3600000*(k*3+2)).toISOString(),dist:km*1000,dur:Math.round(km/38*3600),max:[71,84][k],avg:[38,42][k],kml:[46.2,44.8][k],pts})}return out}
+const GEAR_RATIO=[0,140,92,68,54];/* rpm per km/h by gear — a 125cc feel */
+function simFrame(dt){SIM.t+=dt;const c=SIM.t%40;/* 40 s loop: idle → pull away → cruise → slow down → stop */
+ let spd=c<4?0:c<14?(c-4)*7:c<28?70+6*Math.sin(c*.7):c<36?70-(c-28)*8.6:0;spd=Math.max(0,spd);
+ const gear=spd<1?'N':spd<18?1:spd<34?2:spd<52?3:4,rpm=gear==='N'?1450+Math.random()*60:Math.min(10500,Math.max(2200,spd*GEAR_RATIO[gear]+400));
+ const tps=c>=4&&c<14?62:c>=14&&c<28?28+8*Math.sin(c):3;SIM.temp=Math.min(92,SIM.temp+dt*.25);SIM.dist+=spd/3.6*dt;
+ const inj=+(1.6+tps*.045).toFixed(2),lph=rpm*inj*0.00011;SIM.fuel=Math.max(.2,SIM.fuel-lph*dt/3600);
+ const p=loopPt(SIM.dist,1.2),o={t:'live',rpm:Math.round(rpm),spd:Math.round(spd),tps:Math.round(tps),temp:Math.round(SIM.temp),afr:+(tps>50?13.1:14.6+Math.random()*.3).toFixed(1),bat:+(13.9+Math.random()*.1).toFixed(2),inj,fuel:+SIM.fuel.toFixed(2),odo:+(12840+SIM.dist/1000).toFixed(1),gear,gps:{lat:p.lat,lon:p.lon,sats:11,fix:3}};
+ if(spd>3)o.kml=+Math.min(70,spd/Math.max(.05,lph)).toFixed(1);return o}
+class SimSocket{constructor(){this.readyState=0;setTimeout(()=>{if(this.readyState!==0)return;this.readyState=1;this.onopen&&this.onopen();let last=performance.now();
+  clearInterval(SIM.timer);SIM.timer=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-last)/1000);last=n;this.emit(simFrame(dt))},100)},450)}
+ emit(o){if(this.readyState===1&&this.onmessage)this.onmessage({data:JSON.stringify(o)})}
+ send(raw){let m;try{m=JSON.parse(raw)}catch(e){return}
+  if(m.cmd==='dtc_read')setTimeout(()=>this.emit({t:'dtc',codes:[['P0117',0]]}),900);
+  if(m.cmd==='dtc_clear')setTimeout(()=>this.emit({t:'dtc',codes:[]}),900)}
+ close(){if(this.readyState===3)return;this.readyState=3;clearInterval(SIM.timer);this.onclose&&this.onclose()}}
+async function simApi(path,opt){await new Promise(r=>setTimeout(r,180+Math.random()*220));const g=simState(),body=opt&&opt.body?JSON.parse(opt.body):null;
+ if(path==='/api/info'){const used=(g.theme&&g.theme.img?g.theme.img.length*.75:0)+g.trips.length*48000+(g.logo?40000:0);
+  return{id:g.id,fw:'1.0.0-sim',sim:true,theme:g.theme?{name:g.theme.name}:{name:'นีออนรังผึ้ง'},trips:g.trips.length,storage:{used:Math.round(used+1.2e6),total:8*1048576},license:g.license}}
+ if(path==='/api/license'){const code=String(body&&body.code||'').trim().toUpperCase();
+  if(!/^TEST-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(code))return{ok:false,error:'รหัสไม่ถูกต้อง'};g.license={plan:'pro',code};simSave(g);return{ok:true}}
+ if(path==='/api/theme'){if(body&&body.img){g.theme={name:body.name,accent:body.accent,skin:body.skin,img:body.img};simSave(g)}return{ok:true}}
+ if(path==='/api/logo'){g.logo=true;simSave(g);return{ok:true}}
+ if(path==='/api/trips')return g.trips.map(t=>({id:t.id,date:t.date,dist:t.dist}));
+ const m=path.match(/^\/api\/trips\/(.+)$/);if(m){const t=g.trips.find(x=>x.id===decodeURIComponent(m[1]));if(!t)throw new Error('HTTP 404');return t}
+ throw new Error('HTTP 404')}
+function startSim(adoptId){const g=simState();if(adoptId&&/^SG-[A-F0-9]{6,12}$/.test(adoptId)&&g.id!==adoptId){g.id=adoptId;g.license=null;simSave(g)}connect()}
+function resetSim(){disconnect();localStorage.removeItem('sg_simgauge');GI=null;renderGauge();toast('ล้างเกจจำลองแล้ว')}
+/* the pretend gauge's own 480×320 screen, drawn like the real firmware will */
+let simImg=null,simImgSrc='';
+function drawSimScreen(){const c=$('simScr');if(!c||!SIM.on)return;const x=c.getContext('2d'),W=480,H=320,g=simState(),th=g.theme,ac=(th&&th.accent)||'#7cff2e';
+ if(th&&th.img){const src='data:image/jpeg;base64,'+th.img;if(src!==simImgSrc){simImgSrc=src;simImg=new Image();simImg.src=src}}else simImg=null;
+ if(simImg&&simImg.complete)x.drawImage(simImg,0,0,W,H);else{x.fillStyle='#050906';x.fillRect(0,0,W,H)}
+ const light=th&&th.skin==='light',ink=light?'#14201a':'#f2f7ee',mut=light?'rgba(20,32,26,.65)':'rgba(240,248,236,.6)';
+ const r=Math.min(L.rpm||0,11000)/11000,cx=150,cy=180,R=112;x.lineWidth=16;x.lineCap='round';
+ x.strokeStyle=light?'rgba(0,0,0,.12)':'rgba(255,255,255,.1)';x.beginPath();x.arc(cx,cy,R,Math.PI*.75,Math.PI*2.25);x.stroke();
+ x.strokeStyle=r>.82?'#ff4d4d':ac;x.shadowColor=x.strokeStyle;x.shadowBlur=14;x.beginPath();x.arc(cx,cy,R,Math.PI*.75,Math.PI*.75+Math.PI*1.5*Math.max(.001,r));x.stroke();x.shadowBlur=0;
+ x.fillStyle=ink;x.textAlign='center';x.font='italic 800 64px "Chakra Petch",sans-serif';x.fillText(has('spd')?L.spd:'--',cx,cy+14);
+ x.font='600 15px sans-serif';x.fillStyle=mut;x.fillText('km/h',cx,cy+38);x.fillStyle=ac;x.font='italic 700 18px "Chakra Petch",sans-serif';x.fillText((L.rpm||0)+' rpm',cx,cy+66);
+ x.font='italic 800 40px "Chakra Petch",sans-serif';x.fillStyle=ink;x.fillText(L.gear||'N',cx,cy-66);
+ const rows=[['AFR',has('afr')?L.afr.toFixed(1):'--'],['TEMP',has('temp')?L.temp+'°':'--'],['BAT',has('bat')?L.bat.toFixed(1)+'V':'--'],['km/L',has('kml')?L.kml.toFixed(1):'--']];
+ rows.forEach(([k,v],i)=>{const y=64+i*62;x.fillStyle=light?'rgba(255,255,255,.6)':'rgba(0,0,0,.5)';x.beginPath();x.roundRect(300,y-30,160,50,12);x.fill();x.textAlign='left';x.fillStyle=mut;x.font='600 12px sans-serif';x.fillText(k,312,y-12);
+  x.fillStyle=(k==='TEMP'&&L.temp>=S.al.temp)||(k==='AFR'&&L.afr>=S.al.afr)?'#ff4d4d':ink;x.font='italic 700 22px "Chakra Petch",sans-serif';x.fillText(v,312,y+12)});
+ x.textAlign='left';x.font='700 12px sans-serif';x.fillStyle=g.license?'#ffd76a':mut;x.fillText(g.license?'PRO':'FREE',16,24);x.fillStyle=mut;x.fillText((th&&th.name)||'นีออนรังผึ้ง',16,304)}
+setInterval(drawSimScreen,100);
 /* ---------- connection: WebSocket over the gauge's WiFi ---------- */
 let WS=null,want=false,lastMsg=0,retry=null;
-function setConn(s){$('connDot').className='dot '+(s==='on'?'on':s==='try'?'try':'');$('connTxt').textContent=s==='on'?'เชื่อมต่อเกจแล้ว':s==='try'?'กำลังเชื่อมต่อ…':'ยังไม่ได้เชื่อมต่อ';$('connectCard').classList.toggle('off',s==='on');if(view==='dtc')renderDtc();if(s!=='on'&&!WS)GI=null;if(s!==connState){connState=s;renderGauge();if(view==='trips')renderTrips()}}
+function setConn(s){$('connDot').className='dot '+(s==='on'?'on':s==='try'?'try':'');$('connTxt').textContent=s==='on'?(SIM.on?'ต่อเกจจำลองแล้ว':'เชื่อมต่อเกจแล้ว'):s==='try'?'กำลังเชื่อมต่อ…':'ยังไม่ได้เชื่อมต่อ';$('connectCard').classList.toggle('off',s==='on');if(view==='dtc')renderDtc();if(s!=='on'&&!WS)GI=null;if(s!==connState){connState=s;renderGauge();if(view==='trips')renderTrips()}}
 let connState='';
 function send(o){if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))}
-function connect(){want=true;clearTimeout(retry);if(location.protocol==='https:'){setConn('off');toast('ต้องเปิดหน้านี้จากเกจ http://'+S.ip+' ถึงจะเชื่อมต่อได้');want=false;return}
- try{WS&&WS.close()}catch(e){}WS=null;setConn('try');let ws;try{ws=new WebSocket('ws://'+S.ip+'/ws')}catch(e){setConn('off');return}
+function connect(){want=true;clearTimeout(retry);if(!onGaugeHost()){SIM.on=true;document.body.classList.add('sim')}
+ try{WS&&WS.close()}catch(e){}WS=null;setConn('try');let ws;try{ws=SIM.on?new SimSocket():new WebSocket('ws://'+S.ip+'/ws')}catch(e){setConn('off');return}
  const to=setTimeout(()=>{if(ws.readyState!==1){try{ws.close()}catch(e){}}},5000);
  ws.onopen=()=>{clearTimeout(to);WS=ws;lastMsg=Date.now();setConn('on');send({cmd:'hello'});const t=curTheme();send({cmd:'theme',accent:getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),name:t.name});send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});trip.t0=Date.now();fetchInfo()};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}lastMsg=Date.now();
   if(m.t==='live'){for(const k of['rpm','spd','tps','temp','afr','bat','inj','fuel','kml','odo'])if(typeof m[k]==='number')L[k]=m[k];if(m.gear!=null)L.gear=String(m.gear);
    if(m.gps){if(typeof m.gps.lat==='number'&&typeof m.gps.lon==='number'){L.lat=m.gps.lat;L.lon=m.gps.lon}if(typeof m.gps.sats==='number')L.sats=m.gps.sats;if(typeof m.gps.fix==='number')L.fix=m.gps.fix;if(typeof m.gps.spd==='number'&&typeof m.spd!=='number')L.spd=m.gps.spd}onData()}
   if(m.t==='dtc'&&Array.isArray(m.codes)){clearTimeout(dtcTimer);dtc=m.codes.map(c=>[String(c[0]),c[1]?1:0]);dtcAt=new Date();renderDtc()}};
- ws.onclose=()=>{clearTimeout(to);if(WS===ws||!WS){WS=null;setConn(want?'try':'off');if(want)retry=setTimeout(connect,3000)}};ws.onerror=()=>{}}
-function disconnect(){want=false;clearTimeout(retry);try{WS&&WS.close()}catch(e){}WS=null;setConn('off')}
-$('wsBtn').onclick=connect;$('connNow').onclick=connect;$('wsOff').onclick=disconnect;$('connBtn').onclick=()=>WS?go('set'):connect();
+ ws.onclose=()=>{clearTimeout(to);if(WS===ws||!WS){WS=null;setConn(want?'try':'off');if(want&&!SIM.on)retry=setTimeout(connect,3000)}};ws.onerror=()=>{}}
+function disconnect(){want=false;clearTimeout(retry);try{WS&&WS.close()}catch(e){}WS=null;SIM.on=false;document.body.classList.remove('sim');setConn('off')}
+$('wsBtn').onclick=connect;$('connNow').onclick=connect;if(!onGaugeHost()){$('connNow').textContent='ลองกับเกจจำลอง'}$('wsOff').onclick=disconnect;$('connBtn').onclick=()=>WS?go('set'):connect();
 
 /* ---------- incoming data -> trip / history ---------- */
 let lastP=null,histT=0;
