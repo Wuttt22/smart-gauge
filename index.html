@@ -71,8 +71,8 @@ ul.ck li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;bord
 .thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .tht{position:relative;height:96px;border-radius:16px;border:2px solid transparent;padding:0;color:#fff;cursor:pointer;overflow:hidden;text-align:left;box-shadow:0 8px 18px -12px #000}
 .tht::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.6))}
-.tht span{position:absolute;left:10px;bottom:8px;z-index:1;font:600 13px "Noto Sans Thai",sans-serif;display:flex;gap:6px;align-items:center}
-.tht span i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.tht .nm{position:absolute;left:10px;bottom:8px;right:8px;z-index:1;font:600 13px "Noto Sans Thai",sans-serif;display:flex;gap:6px;align-items:center;text-shadow:0 1px 4px #000}
+.tht .nm i{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 .tht .lk{position:absolute;right:8px;top:8px;z-index:1;font-size:11px}
 .tht.on{border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,255,46,.35)}
 .tht.locked{filter:saturate(.5) brightness(.7)}
@@ -259,7 +259,7 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
  if($('gvCopy'))$('gvCopy').onclick=()=>copy(lic.code,'คัดลอกรหัส Pro แล้ว');
  $('gvCopyB').onclick=()=>copy($('gvBundle').value,'คัดลอกชุดตั้งค่าแล้ว ไปวางในเว็บของเกจ');
  $('gvSave').onclick=saveGauge}
-function renderThemesG(){const lic=licOf(curG);$('gvThemes').innerHTML=THEMES.map(([id,n,ac,bg])=>{const locked=!FREE_THEMES.includes(id)&&!lic;return`<button class="tht ${draft.theme===id?'on':''} ${locked?'locked':''}" data-th="${id}" style="background:${bg}" aria-label="ธีม ${n}${locked?' (ต้องเป็น Pro)':''}">${locked?'<span class="lk plan pro">PRO</span>':''}<span><i style="background:${ac}"></i>${n}</span></button>`}).join('');
+function renderThemesG(){const lic=licOf(curG);$('gvThemes').innerHTML=THEMES.map(([id,n,ac,bg])=>{const locked=!FREE_THEMES.includes(id)&&!lic;return`<button class="tht ${draft.theme===id?'on':''} ${locked?'locked':''}" data-th="${id}" style="background:${bg}" aria-label="ธีม ${n}${locked?' (ต้องเป็น Pro)':''}">${locked?'<span class="lk plan pro">PRO</span>':''}<span class="nm"><i style="background:${ac}"></i>${n}</span></button>`}).join('');
  $('gvThemes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const id=b.dataset.th;if(!FREE_THEMES.includes(id)&&!licOf(curG)){toast('ธีมนี้ต้องเป็น Pro · รับรหัส Pro ของเกจนี้ก่อน');return}draft.theme=id;renderThemesG();$('gvBundle').value=bundle()}}
 async function issue(){const b=$('gvIssue');b.disabled=true;const{data,error}=await sb.rpc('issue_test_license',{gid:curG.id});b.disabled=false;
  if(error){toast(/not pro/.test(error.message)?'บัญชียังไม่เป็น Pro':'ออกรหัสไม่สำเร็จ: '+error.message);return}toast('ออกรหัส Pro แล้ว');await loadGauges();openGauge(curG.id)}
