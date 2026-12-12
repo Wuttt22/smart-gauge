@@ -140,7 +140,7 @@ if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){show('setup');}
 else{
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 let mode='in',user=null,profile=null;
-const thaiErr=m=>/Invalid login/i.test(m)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/already registered/i.test(m)?'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบ':/Email not confirmed/i.test(m)?'ยังไม่ได้ยืนยันอีเมล เช็คกล่องจดหมายก่อน':/rate limit/i.test(m)?'ลองบ่อยเกินไป รอสักครู่':m;
+const thaiErr=m=>/Invalid login/i.test(m)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/already registered/i.test(m)?'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบ':/Email not confirmed/i.test(m)?'บัญชีนี้ยังไม่ได้ยืนยันอีเมล ติดต่อทีมงานให้ยืนยันให้':/email rate limit/i.test(m)?'ระบบส่งอีเมลเต็มชั่วโมงนี้ ลองใหม่ภายหลัง':/rate limit|too many/i.test(m)?'ลองหลายครั้งเกินไป รอประมาณ 5 นาทีแล้วลองใหม่':/Password should/i.test(m)?'รหัสผ่านง่ายเกินไป ลองตั้งให้ยาวขึ้น':m;
 
 $('authSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));
  $('pass2Row').classList.toggle('hide',mode!=='up');$('authBtn').textContent=mode==='up'?'สมัครสมาชิก':'เข้าสู่ระบบ';$('pass').autocomplete=mode==='up'?'new-password':'current-password';$('authErr').textContent=''});
