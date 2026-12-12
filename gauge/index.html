@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="th" data-skin="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060a07">
+<title>Smart Gauge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a polished companion app for a DIY motorcycle gauge, personal like a phone wallpaper
+   IDEA: the phone is the gauge's second screen, dressed in a picture theme the rider picks or uploads
+   PICTURE: full-bleed theme artwork (or the rider's photo) behind frosted-glass cards; a big live dial
+   COLOUR and TYPE: colour comes from the theme picture; Chakra Petch italic numerals + Noto Sans Thai
+   LAYOUT: mobile first, bottom tab bar; sidebar from 900px; glass cards on a 12px grid */
+:root{--ac:#7cff2e;--onAc:#061006;--red:#ff4d63;--yel:#ffc53d;--cy:#38cfff;--dim:.35;--blur:0px}
+html[data-skin=dark]{color-scheme:dark;--base:#060a07;--ink:#eef5ec;--mut:#a7b5a9;--card:rgba(10,16,12,.58);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.11);--soft:rgba(255,255,255,.08);--veil:6,10,7}
+html[data-skin=light]{color-scheme:light;--base:#e6e9e1;--ink:#16211a;--mut:#56645a;--card:rgba(255,255,255,.62);--card2:rgba(255,255,255,.55);--line:rgba(20,40,25,.12);--soft:rgba(20,40,25,.07);--veil:236,239,231}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.55 "Noto Sans Thai","Leelawadee UI","Thonburi",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#bg{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;filter:blur(var(--blur));transform:scale(1.04)}
+#veil{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,rgba(var(--veil),calc(var(--dim) + .1)),rgba(var(--veil),var(--dim)) 40%,rgba(var(--veil),calc(var(--dim) + .2)))}
+.num{font-family:"Chakra Petch",ui-monospace,monospace;font-style:italic;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.glass{background:var(--card);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border:1px solid var(--line)}
+/* ---------- shell ---------- */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:1fr;min-height:100dvh}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-width:0 0 1px}
+.logo{font:italic 700 21px/1 "Chakra Petch",sans-serif;letter-spacing:.02em;white-space:nowrap}.logo b{color:var(--ac);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 50%,transparent)}
+html[data-skin=light] .logo b{text-shadow:none}
+.bike{font-size:13px;color:var(--mut);white-space:nowrap}
+.grow{flex:1}
+.conn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.dot.on{background:#34e07a;box-shadow:0 0 0 0 #34e07a;animation:pulse 1.6s infinite}.dot.try{background:var(--yel)}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(52,224,122,0)}100%{box-shadow:0 0 0 0 rgba(52,224,122,0)}}
+main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:1180px;width:100%;margin:0 auto}
+.view{display:none;animation:fade .35s ease both}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:24px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;border:0;background:none;color:var(--mut);font-size:11.5px;border-radius:18px}
+.tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--onAc);background:var(--ac);box-shadow:0 8px 20px -8px var(--ac)}
+@media(min-width:900px){.app{grid-template-columns:230px 1fr}.top{grid-column:1/-1}
+ .tabs{position:sticky;left:auto;right:auto;bottom:auto;top:74px;margin:16px 0 16px 16px;align-self:start;grid-template-columns:1fr;grid-auto-rows:min-content;gap:4px;padding:10px}
+ .tab{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:15px;min-height:48px}main{padding-bottom:40px}}
+/* ---------- parts ---------- */
+h1{font:700 clamp(26px,3.4vw,34px)/1.1 "Noto Sans Thai",sans-serif;margin:4px 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:640px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.stackm{grid-template-columns:1fr}}
+.card{border-radius:24px;padding:16px;box-shadow:0 18px 40px -26px rgba(0,0,0,.7)}
+.card h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.lbl{font-size:12.5px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.lbl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.tile .v{font-size:clamp(28px,6vw,36px);line-height:1.05;margin-top:4px;white-space:nowrap}.tile .u{font-size:13px;color:var(--mut);font-family:"Noto Sans Thai",sans-serif;font-style:normal;font-weight:500;margin-left:4px}
+.tile.idle .v{color:var(--mut);opacity:.6}
+.tile.warn{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset,0 0 26px -6px var(--red)}.tile.warn .v{color:var(--red)}
+.bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;border-radius:5px;background:var(--ac);transition:width .3s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:15px;color:var(--ink)}
+.btn.pri{background:var(--ac);color:var(--onAc);border-color:transparent;box-shadow:0 10px 24px -12px var(--ac)}
+.btn.red{background:color-mix(in srgb,var(--red) 14%,transparent);border-color:color-mix(in srgb,var(--red) 55%,transparent);color:var(--red)}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:13px;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+input[type=text],input[type=number],input[type=date],select{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:16px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.empty{text-align:center;padding:28px 12px}.empty svg{width:92px;height:92px;opacity:.9}.empty b{display:block;font-size:18px;margin:8px 0 4px}.empty p{margin:0 auto;color:var(--mut);font-size:14px;max-width:36ch}
+/* connect card */
+.connect{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-bottom:12px;border-color:color-mix(in srgb,var(--ac) 45%,var(--line))}
+.connect .ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.connect .ic svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2}
+.connect ol{margin:6px 0 10px;padding-left:20px;color:var(--mut);font-size:14px}
+.connect.off{display:none}
+/* live */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.dial{position:relative;aspect-ratio:1/1;max-width:420px;margin:0 auto;width:100%}
+.dial svg{width:100%;height:100%;display:block}
+.dial .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dial .spd{font-size:clamp(64px,17vw,104px);line-height:.9;text-shadow:0 0 30px color-mix(in srgb,var(--ac) 45%,transparent)}
+.dial .kmh{color:var(--mut);font-size:15px}
+.dial .rpmn{font-size:22px;margin-top:6px}.dial .gear{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;background:var(--ac);color:var(--onAc);font:italic 700 15px "Chakra Petch",sans-serif}
+.strip{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.alert{display:none;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--red) 20%,var(--card));border:1px solid var(--red);color:var(--red);font-weight:600;margin-bottom:12px}.alert.on{display:flex}
+.spark{width:100%;height:120px;display:block}
+/* map */
+.mapwrap{position:relative;height:min(62vh,560px);border-radius:24px;overflow:hidden}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.mapov{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.mapov .chip{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);font-size:14px}
+.mapmsg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--mut);pointer-events:none;padding:20px}
+.mapmsg b{color:var(--ink);font-size:17px;display:block}
+.legend{position:absolute;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mut)}
+.legend i{display:block;width:140px;height:8px;border-radius:4px;background:linear-gradient(90deg,#38cfff,#7cff2e,#ffc53d,#ff4d63);margin:4px 0}
+.rec{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
+@media(max-width:640px){.legend{bottom:auto;top:96px}.legend i{width:100px}}
+.recdot{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+/* trips */
+.trip{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;width:100%;border-radius:22px;padding:12px;color:var(--ink)}
+.trip svg{width:96px;height:72px;border-radius:14px;background:var(--soft)}
+.trip b{font-size:16px}.trip .meta{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:4px}
+.sheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.sheet.on{display:flex}
+.sheet .in{width:min(760px,100%);max-height:92dvh;overflow:auto;background:var(--base);border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .3s ease both}
+@media(min-width:900px){.sheet{align-items:center}.sheet .in{border-radius:28px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.bigroute{width:100%;height:260px;border-radius:18px;background:var(--soft);display:block}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
+.tag{font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+.tag.now{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.tag.old{background:color-mix(in srgb,var(--cy) 18%,transparent);color:var(--cy)}
+.code{font:italic 700 20px "Chakra Petch",sans-serif;width:74px;flex:none}
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.th{position:relative;aspect-ratio:3/4;border-radius:20px;overflow:hidden;border:2px solid transparent;background-size:cover;background-position:center;text-align:left;padding:0;color:#fff;box-shadow:0 12px 26px -16px rgba(0,0,0,.7)}
+.th::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.75))}
+.th .nm{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.th .nm i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.th .mini{position:absolute;left:12px;right:12px;top:12px;z-index:1;display:grid;gap:6px}
+.th .mini span{height:22px;border-radius:8px;background:rgba(10,14,12,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15)}
+.th .mini span:first-child{height:46px}
+.th.light .mini span{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.08)}
+.th.on{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 40%,transparent),0 12px 26px -16px rgba(0,0,0,.7)}
+.th .ck{position:absolute;right:10px;top:10px;z-index:2;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--onAc);display:none;place-items:center}
+.th.on .ck{display:grid}.th .ck svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:3}
+.th.add{display:grid;place-content:center;justify-items:center;gap:8px;color:var(--ink);background:var(--card2);border:2px dashed var(--line)}
+.th.add::after{display:none}.th.add svg{width:34px;height:34px;stroke:var(--ac);fill:none;stroke-width:2}.th.add small{color:var(--mut);font-size:12px;text-align:center;padding:0 10px}
+.pro{font:italic 700 11px "Chakra Petch",sans-serif;padding:1px 7px;border-radius:6px;background:linear-gradient(135deg,#ffd76a,#e8a93a);color:#2a1a00;letter-spacing:.04em;margin-left:auto}
+.plan{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font:italic 700 14px "Chakra Petch",sans-serif}
+.plan.free{background:var(--soft);color:var(--mut)}.plan.prob{background:linear-gradient(135deg,#ffd76a,#e8a93a);color:#2a1a00}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kv span{color:var(--mut)}
+.sw{width:38px;height:38px;border-radius:12px;border:2px solid transparent;box-shadow:0 4px 12px -4px rgba(0,0,0,.4)}
+.sw.on{border-color:var(--ink);transform:scale(1.06)}
+.sw.auto{background:conic-gradient(#ff3b5c,#ffd23f,#7cff2e,#38cfff,#a66bff,#ff3b5c);display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -2px rgba(0,0,0,.3)}
+input[type=range]{width:100%;accent-color:var(--ac);height:28px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--base);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="veil"></div>
+<div class="app">
+ <header class="top glass">
+  <div><div class="logo">SMART <b>GAUGE</b></div><div class="bike" id="bikeName">WAVE 125i</div></div>
+  <span class="grow"></span>
+  <button class="conn glass" id="connBtn" aria-label="สถานะการเชื่อมต่อ"><span class="dot" id="connDot"></span><span id="connTxt">ยังไม่ได้เชื่อมต่อ</span></button>
+ </header>
+
+ <nav class="tabs glass" id="tabs" aria-label="เมนู">
+  <button class="tab on" data-v="live"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>เกจสด</button>
+  <button class="tab" data-v="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>GPS</button>
+  <button class="tab" data-v="trips"><svg viewBox="0 0 24 24"><path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/><path d="M8 5h8M8 9h5"/></svg>ทริป</button>
+  <button class="tab" data-v="fuel"><svg viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12M7 8h6"/><path d="M15 10h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V8l-3-3"/></svg>น้ำมัน</button>
+  <button class="tab" data-v="dtc"><svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.5"/></svg>รหัสเสีย</button>
+  <button class="tab" data-v="set"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>ธีม/ตั้งค่า</button>
+ </nav>
+
+ <main>
+  <!-- ===== LIVE ===== -->
+  <section class="view on" id="v-live">
+   <div class="card glass connect" id="connectCard">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg></div>
+    <div><b style="font-size:17px">ยังไม่ได้เชื่อมต่อเกจ</b>
+     <ol><li>เปิดสวิตช์รถให้เกจติด</li><li>มือถือต่อ WiFi ชื่อ <b>SMART-GAUGE</b></li><li>เปิดหน้านี้จาก <b id="ipShow">http://192.168.4.1</b></li></ol>
+     <div class="row"><button class="btn pri" id="connNow">เชื่อมต่อตอนนี้</button><button class="btn" data-go="set">ตั้งค่า IP</button></div></div>
+   </div>
+   <div class="alert" id="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.5"/></svg><span id="alertTxt"></span></div>
+   <div class="hero">
+    <div class="card glass">
+     <div class="dial">
+      <svg viewBox="0 0 320 320" id="dialSvg" aria-label="หน้าปัดรอบเครื่องและความเร็ว"></svg>
+      <div class="mid"><div class="spd num" id="dSpd">--</div><div class="kmh">km/h</div><div class="rpmn num" id="dRpm">-- rpm</div><div><span class="gear" id="dGear">-</span></div></div>
+     </div>
+     <div class="strip"><span class="chip">ไมล์ <b class="num" id="sOdo">--</b> km</span><span class="chip">GPS <b class="num" id="sSat">--</b> ดวง</span></div>
+    </div>
+    <div class="grid g2" id="tiles"></div>
+   </div>
+   <div class="card glass" style="margin-top:12px">
+    <h2>60 วินาทีล่าสุด <span class="chip" style="margin-left:auto"><i style="width:10px;height:3px;background:var(--ac);display:inline-block"></i>รอบ</span><span class="chip"><i style="width:10px;height:3px;background:var(--cy);display:inline-block"></i>ความเร็ว</span></h2>
+    <canvas class="spark" id="spark"></canvas>
+   </div>
+  </section>
+
+  <!-- ===== MAP ===== -->
+  <section class="view" id="v-map">
+   <h1>GPS และเส้นทาง</h1>
+   <p class="sub">ตำแหน่งสดจาก GPS ของเกจ ใช้ได้แม้มือถือไม่มีเน็ต · ทริปจริงเกจบันทึกเอง ไม่ต้องเปิดหน้านี้</p>
+   <div class="mapwrap glass">
+    <canvas id="map"></canvas>
+    <div class="mapmsg" id="mapMsg"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="margin:0 auto 8px"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><b id="mapMsgB">รอสัญญาณ GPS จากเกจ</b><span id="mapMsgS">เชื่อมต่อเกจก่อน แล้วจอดในที่โล่งสักครู่</span></div>
+    <div class="mapov"><span class="chip"><b class="num" id="mSpd">--</b>&nbsp;km/h</span><span class="chip">ระยะ <b class="num" id="mDist">0.00</b>&nbsp;km</span><span class="chip">ดาวเทียม <b class="num" id="mSats">--</b></span><span class="chip">เวลา <b class="num" id="mTime">00:00</b></span></div>
+    <div class="rec"><button class="btn pri" id="recBtn"></button><button class="btn" id="fitBtn" aria-label="ซูมพอดีเส้นทาง"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div class="legend">ความเร็ว (km/h) · <span id="mScale">—</span><i></i><div class="row" style="justify-content:space-between"><span>0</span><span>40</span><span>80</span><span>120</span></div></div>
+   </div>
+   <div class="grid g4" style="margin-top:12px">
+    <div class="card glass tile"><div class="lbl">สูงสุดตั้งแต่ต่อเกจ</div><div class="v num" id="mMax">0<span class="u">km/h</span></div></div>
+    <div class="card glass tile"><div class="lbl">เฉลี่ย</div><div class="v num" id="mAvg">0<span class="u">km/h</span></div></div>
+    <div class="card glass tile"><div class="lbl">พิกัด</div><div class="num" style="font-size:17px;margin-top:8px" id="mPos">—</div></div>
+    <div class="card glass tile"><div class="lbl">สัญญาณ</div><div class="v num" id="mFix">—</div></div>
+   </div>
+  </section>
+
+  <!-- ===== TRIPS ===== -->
+  <section class="view" id="v-trips">
+   <h1>ประวัติทริป</h1>
+   <p class="sub">เกจบันทึกทริปเองทุกครั้งที่ขี่ ต่อเกจแล้วกดดึงมาดูในมือถือ</p>
+   <div class="row" style="margin-bottom:12px"><button class="btn pri" id="pullBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ดึงทริปจากเกจ</button><span class="note" id="pullNote" style="margin:0"></span></div>
+   <div class="grid g3" id="tripSum" style="margin-bottom:12px"></div>
+   <div class="grid" id="tripList"></div>
+  </section>
+
+  <!-- ===== FUEL ===== -->
+  <section class="view" id="v-fuel">
+   <h1>น้ำมันและการดูแลรถ</h1>
+   <p class="sub">บันทึกการเติมน้ำมัน เพื่อดู กม./ลิตร จริง และนับถอยหลังเปลี่ยนน้ำมันเครื่อง</p>
+   <div class="grid g3" id="fuelSum"></div>
+   <div class="grid g2 stackm" style="margin-top:12px">
+    <div class="card glass"><h2>กม./ลิตร แต่ละรอบเติม</h2><svg id="fuelChart" width="100%" height="185" aria-label="กราฟ กม. ต่อลิตร"></svg><div id="fuelList"></div></div>
+    <div class="grid">
+     <form class="card glass" id="fillForm"><h2>บันทึกการเติมน้ำมัน</h2>
+      <div class="grid g2"><label class="f">วันที่<input type="date" id="fDate" required></label><label class="f">ลิตร<input type="number" step="0.01" min="0.1" id="fLit" required placeholder="3.50"></label>
+      <label class="f">เลขไมล์ (km)<input type="number" step="0.1" min="0" id="fOdo" required placeholder="12480"></label><label class="f">ราคา (บาท)<input type="number" step="0.01" min="0" id="fPrice" placeholder="120"></label></div>
+      <button class="btn pri" style="margin-top:12px;width:100%">บันทึก</button>
+      <p class="note">เติมเต็มถังทุกครั้ง ตัวเลข กม./ลิตร จะแม่นที่สุด</p></form>
+     <div class="card glass" id="oilCard"></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- ===== DTC ===== -->
+  <section class="view" id="v-dtc">
+   <h1>รหัสเสีย (DTC)</h1>
+   <p class="sub">อ่านรหัสจากกล่อง ECU พร้อมคำอธิบายภาษาไทย</p>
+   <div class="row" style="margin-bottom:12px"><button class="btn pri" id="dtcRead"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>อ่านรหัส</button><button class="btn red" id="dtcClear">ล้างรหัส</button><span class="note" id="dtcTime" style="margin:0"></span></div>
+   <div class="card glass" id="dtcList"></div>
+  </section>
+
+  <!-- ===== THEME / SETTINGS ===== -->
+  <section class="view" id="v-set">
+   <h1>ธีมและตั้งค่า</h1>
+   <p class="sub">ตั้งค่าตอนต่อเกจ แล้วกด “ส่งเข้าเกจ” เกจจะจำไว้ใช้ตอนขี่ ไม่ต้องเปิดมือถือ</p>
+   <div class="card glass" id="gaugeCard" style="margin-bottom:14px"></div>
+   <h2 style="font-size:17px;margin:18px 0 10px">ธีมรูป</h2>
+   <div class="themes" id="themes"></div>
+   <input type="file" id="logoIn" accept="image/*" hidden>
+   <input type="file" id="upIn" accept="image/*" hidden>
+   <div class="grid g2 stackm" style="margin-top:14px">
+    <div class="card glass"><h2>ปรับธีมนี้</h2>
+     <div class="lbl" style="margin-bottom:6px">สีเน้น</div><div class="row" id="accents" style="gap:8px"></div>
+     <div class="lbl" style="margin:14px 0 6px">โหมดตัวหนังสือ</div><div class="seg" id="skinSeg"><button data-s="dark">พื้นมืด</button><button data-s="light">พื้นสว่าง</button></div>
+     <label class="f" style="margin-top:12px"><span class="lbl"><span>ความเข้มของม่านทับรูป</span><b class="num" id="dimV" style="color:var(--ink)"></b></span><input type="range" id="dimIn" min="0" max="0.85" step="0.05"></label>
+     <label class="f"><span class="lbl"><span>เบลอรูป</span><b class="num" id="blurV" style="color:var(--ink)"></b></span><input type="range" id="blurIn" min="0" max="24" step="1"></label>
+     <div class="row" id="customBtns" style="margin-top:8px"></div>
+    </div>
+    <div class="card glass"><h2>การเชื่อมต่อ WiFi</h2>
+     <label class="f">ที่อยู่เกจ<input type="text" id="ipIn" value="192.168.4.1" inputmode="url"></label>
+     <div class="row" style="margin-top:10px"><button class="btn pri" id="wsBtn">เชื่อมต่อเกจ</button><button class="btn" id="wsOff">ตัดการเชื่อมต่อ</button></div>
+     <p class="note">เปิดเกจ → มือถือต่อ WiFi <b>SMART-GAUGE</b> → เปิด http://192.168.4.1 หน้านี้จะต่อเกจเอง</p>
+    </div>
+    <div class="card glass"><h2>ค่าเตือน</h2><div class="grid" id="alerts"></div></div>
+    <div class="card glass"><h2>รถและข้อมูล</h2>
+     <label class="f">รุ่นรถ<select id="bikeSel"></select></label>
+     <div class="row" style="margin-top:12px"><button class="btn" id="expBtn">คัดลอกข้อมูลทั้งหมด</button><button class="btn red" id="wipeBtn">ลบข้อมูลในเครื่อง</button></div>
+     <p class="note">ทริป การเติมน้ำมัน ธีมรูป และการตั้งค่า เก็บในเบราว์เซอร์ของมือถือเครื่องนี้</p>
+    </div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- storage / helpers ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem('sg_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sg_'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toastEl=$('toast');let tT;function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('on'),2400)}
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const BIKES=[['WAVE 125i',4,9600],['CLICK 125i',5.5,9200],['PCX 160',8.1,9000],['LEAD 125',6,9000],['GIORNO+',5.5,9000],['CBR150R',12,11500]];
+const ACC=['#7cff2e','#ff3b5c','#ff8a1f','#ffd23f','#38cfff','#3d6bff','#a66bff','#ff4fb0','#e8b84a','#2f8f46'];
+const DEF={theme:'neon',acc:null,ip:'192.168.4.1',bike:0,al:{rpm:8800,temp:105,bat:12,afr:15.8},oilEvery:1000,oilLast:null,tweak:{}};
+const S=Object.assign({},DEF,LS.get('settings',{}));S.al=Object.assign({},DEF.al,S.al||{});S.tweak=S.tweak||{};
+const save=()=>LS.set('settings',S);
+
+/* ---------- picture themes (artwork drawn in SVG, works offline) ---------- */
+const uri=svg=>`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+const SV=(inner,bg)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" preserveAspectRatio="xMidYMid slice"><rect width="1200" height="1600" fill="${bg}"/>${inner}</svg>`;
+const ART={
+neon(){const R=rng(3);let h='';for(let r=0;r<24;r++)for(let c=0;c<16;c++){const x=c*86+(r%2)*43,y=r*74;const o=(.05+.18*Math.max(0,1-Math.hypot(c-12,r-2)/12)).toFixed(2);h+=`<polygon points="${x},${y-46} ${x+40},${y-23} ${x+40},${y+23} ${x},${y+46} ${x-40},${y+23} ${x-40},${y-23}" fill="none" stroke="#7cff2e" stroke-width="2" opacity="${o}"/>`}
+ let s='';for(let i=0;i<5;i++){const y=R()*1600,w=40+R()*120;s+=`<polygon points="-100,${y} 1300,${y-700} 1300,${y-700+w} -100,${y+w*1.6}" fill="url(#g)" opacity="${(.18+R()*.25).toFixed(2)}"/>`}
+ return SV(`<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7cff2e" stop-opacity="0"/><stop offset=".6" stop-color="#7cff2e"/><stop offset="1" stop-color="#d6ff9a"/></linearGradient><radialGradient id="r" cx=".85" cy=".1" r=".8"><stop offset="0" stop-color="#2a6a14" stop-opacity=".7"/><stop offset="1" stop-color="#030604" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="1600" fill="url(#r)"/>${h}${s}`,'#040805')},
+carbon(){return SV(`<defs><pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="url(#a)"/><rect x="20" y="20" width="20" height="20" fill="url(#a)"/><rect x="20" width="20" height="20" fill="url(#b)"/><rect y="20" width="20" height="20" fill="url(#b)"/></pattern><linearGradient id="a" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2e"/><stop offset="1" stop-color="#111114"/></linearGradient><linearGradient id="b" x2="1"><stop offset="0" stop-color="#232327"/><stop offset="1" stop-color="#0c0c0e"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs>
+ <rect width="1200" height="1600" fill="url(#p)"/><rect width="1200" height="1600" fill="url(#sh)"/><polygon points="760,0 900,0 300,1600 160,1600" fill="#e11d2a" opacity=".85"/><polygon points="940,0 975,0 375,1600 340,1600" fill="#e11d2a" opacity=".85"/>`,'#111')},
+synth(){let g='';for(let i=0;i<14;i++){const y=1000+Math.pow(i/13,2.2)*600;g+=`<line x1="0" y1="${y}" x2="1200" y2="${y}" stroke="#ff3fd0" stroke-width="${1+i/5}" opacity=".7"/>`}for(let i=-12;i<=12;i++)g+=`<line x1="${600+i*30}" y1="1000" x2="${600+i*260}" y2="1600" stroke="#ff3fd0" stroke-width="2" opacity=".6"/>`;
+ let cut='';for(let i=0;i<7;i++)cut+=`<rect x="300" y="${760+i*34+i*i*2}" width="600" height="${6+i*3}" fill="#2a0b3e"/>`;
+ return SV(`<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#0d0420"/><stop offset=".45" stop-color="#4a0f5c"/><stop offset=".62" stop-color="#ff4f7a"/><stop offset="1" stop-color="#ffb14a"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ff3f8e"/></linearGradient></defs>
+ <rect width="1200" height="1000" fill="url(#sky)"/><circle cx="600" cy="800" r="260" fill="url(#sun)"/>${cut}<path d="M0 1000 L180 860 L330 950 L470 820 L600 930 L760 800 L920 940 L1060 850 L1200 960 L1200 1000Z" fill="#1a0629"/><rect y="1000" width="1200" height="600" fill="#12041f"/>${g}`,'#0d0420')},
+night(){const R=rng(9);let st='',b='';for(let i=0;i<140;i++)st+=`<circle cx="${(R()*1200).toFixed(0)}" cy="${(R()*700).toFixed(0)}" r="${(R()*1.8+.3).toFixed(1)}" fill="#fff" opacity="${(R()*.8+.2).toFixed(2)}"/>`;
+ let x=0;while(x<1200){const w=60+R()*120,h=250+R()*620,y=1250-h;b+=`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#071022"/>`;for(let wy=y+20;wy<1230;wy+=34)for(let wx=x+12;wx<x+w-14;wx+=24)if(R()<.32)b+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="10" height="16" fill="${R()<.75?'#ffd166':'#7fdcff'}" opacity="${(.5+R()*.5).toFixed(2)}"/>`;x+=w+6}
+ return SV(`<defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#030818"/><stop offset=".7" stop-color="#0c2448"/><stop offset="1" stop-color="#1b3f6b"/></linearGradient><linearGradient id="rd" x2="0" y2="1"><stop offset="0" stop-color="#0a1426"/><stop offset="1" stop-color="#02050c"/></linearGradient></defs>
+ <rect width="1200" height="1260" fill="url(#s)"/>${st}<circle cx="950" cy="230" r="70" fill="#f4f1e0" opacity=".9"/>${b}<rect y="1250" width="1200" height="350" fill="url(#rd)"/><path d="M0 1420 Q600 1330 1200 1420" stroke="#ff4d63" stroke-width="6" fill="none" opacity=".8"/><path d="M0 1480 Q600 1390 1200 1480" stroke="#ffd166" stroke-width="5" fill="none" opacity=".6"/>`,'#030818')},
+race(){let ck='';for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((r+c)%2)ck+=`<rect x="${800+c*42}" y="${r*42}" width="42" height="42" fill="#fff" opacity="${(.85-(r+c)*.045).toFixed(2)}"/>`;
+ return SV(`<polygon points="0,560 1200,140 1200,420 0,840" fill="#e11d2a"/><polygon points="0,880 1200,460 1200,520 0,940" fill="#fff" opacity=".9"/><polygon points="0,990 1200,570 1200,610 0,1030" fill="#e11d2a" opacity=".8"/>${ck}<rect y="1300" width="1200" height="300" fill="#141418"/><text x="60" y="1500" font-family="Arial Black,Arial" font-weight="900" font-style="italic" font-size="200" fill="#e11d2a" opacity=".22">RACE</text>`,'#0c0c0f')},
+camo(){const R=rng(5),cols=['#4a5a34','#2f3a22','#6b6a45','#1f2618','#556b3a'];let s='';for(let i=0;i<120;i++){const x=R()*1200,y=R()*1600,rx=50+R()*170,ry=30+R()*110;s+=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${rx.toFixed(0)}" ry="${ry.toFixed(0)}" transform="rotate(${(R()*180).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" fill="${cols[i%5]}"/>`}return SV(s,'#3b4a2c')},
+gold(){let s='';for(let r=0;r<9;r++)for(let c=0;c<7;c++){const x=c*200+(r%2)*100,y=r*200;for(let k=1;k<=4;k++)s+=`<path d="M${x-k*22} ${y} A${k*22} ${k*22} 0 0 1 ${x+k*22} ${y}" fill="none" stroke="#e8b84a" stroke-width="2" opacity="${(.12+k*.05).toFixed(2)}"/>`}
+ return SV(`<defs><radialGradient id="r" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#3a2a0c" stop-opacity=".9"/><stop offset="1" stop-color="#050403" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="1600" fill="url(#r)"/>${s}`,'#080706')},
+paper(){const R=rng(12);let s='';for(let i=0;i<34;i++){const y=i*52+R()*20;let d=`M-50 ${y.toFixed(0)}`;for(let x=0;x<=1250;x+=125)d+=` Q${(x+62).toFixed(0)} ${(y+(R()-.5)*90).toFixed(0)} ${(x+125).toFixed(0)} ${(y+(R()-.5)*40).toFixed(0)}`;s+=`<path d="${d}" fill="none" stroke="#9e9682" stroke-width="2" opacity="${(.25+R()*.3).toFixed(2)}"/>`}
+ return SV(`<rect width="1200" height="1600" fill="url(#w)"/><defs><radialGradient id="w" cx=".8" cy=".1" r=".9"><stop offset="0" stop-color="#f6f1e4"/><stop offset="1" stop-color="#e2dccb"/></radialGradient></defs>${s}`,'#e9e4d6')},
+ice(){const R=rng(21);let s='';for(let i=0;i<9;i++)s+=`<circle cx="${(R()*1200).toFixed(0)}" cy="${(R()*1600).toFixed(0)}" r="${(180+R()*320).toFixed(0)}" fill="${['#9fd3ff','#c7b8ff','#a8f0e0'][i%3]}" opacity=".55"/>`;
+ return SV(`<defs><filter id="f"><feGaussianBlur stdDeviation="90"/></filter></defs><g filter="url(#f)">${s}</g>`,'#e8eef4')}};
+const PRESETS=[
+ {id:'neon',name:'นีออนรังผึ้ง',skin:'dark',ac:'#7cff2e',dim:.05},
+ {id:'carbon',name:'คาร์บอนแข่ง',skin:'dark',ac:'#ff3b4d',dim:.25},
+ {id:'synth',name:'ซินธ์เวฟ',skin:'dark',ac:'#ff4fb0',dim:.35},
+ {id:'night',name:'เมืองกลางคืน',skin:'dark',ac:'#38cfff',dim:.25},
+ {id:'race',name:'ลายแข่ง',skin:'dark',ac:'#ff3b4d',dim:.3},
+ {id:'camo',name:'ลายพราง',skin:'dark',ac:'#c6e86a',dim:.35},
+ {id:'gold',name:'ดำทอง',skin:'dark',ac:'#e8b84a',dim:.05},
+ {id:'paper',name:'กระดาษแผนที่',skin:'light',ac:'#2f8f46',dim:.1},
+ {id:'ice',name:'พาสเทลน้ำแข็ง',skin:'light',ac:'#1f6fe0',dim:.05}];
+const artCache={};const artOf=id=>artCache[id]||(artCache[id]=uri(ART[id]()));
+const FREE_THEMES=['neon','carbon','paper'];const isProTheme=t=>!!t.img||!FREE_THEMES.includes(t.id);
+let customs=LS.get('themes',[]);
+const curTheme=()=>PRESETS.find(p=>p.id===S.theme)||customs.find(c=>c.id===S.theme)||PRESETS[0];
+const tw=t=>Object.assign({dim:t.dim,blur:0,skin:t.skin},S.tweak[t.id]||{});
+function applyTheme(){const t=curTheme(),k=tw(t),ac=S.acc||k.ac||t.ac,root=document.documentElement;
+ root.dataset.skin=k.skin;root.style.setProperty('--ac',ac);root.style.setProperty('--dim',k.dim);root.style.setProperty('--blur',k.blur+'px');
+ const lum=hexLum(ac);root.style.setProperty('--onAc',lum>.45?'#071008':'#ffffff');
+ $('bg').style.backgroundImage=t.img?`url("${t.img}")`:artOf(t.id);document.querySelector('meta[name=theme-color]').content=k.skin==='light'?'#e6e9e1':'#060a07';
+ renderThemes();drawDial()}
+function hexLum(h){const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)}
+function renderThemes(){const all=[...PRESETS,...customs];
+ $('themes').innerHTML=all.map(t=>{const k=tw(t);return`<button class="th ${k.skin==='light'?'light':''} ${t.id===S.theme?'on':''}" data-t="${esc(t.id)}" style="background-image:${t.img?`url('${t.img}')`:artOf(t.id).replace(/"/g,"'")}" aria-label="ธีม ${esc(t.name)}"><span class="mini"><span></span><span></span><span></span></span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="nm"><i style="background:${t.ac}"></i>${esc(t.name)}${isProTheme(t)?'<em class="pro">PRO</em>':''}</span></button>`}).join('')+
+ `<button class="th add" id="upBtn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><b>อัปโหลดรูป</b><small>รูปรถ รูปวิว หรือรูปอะไรก็ได้ ตั้งเป็นธีม</small></button>`;
+ const t=curTheme(),k=tw(t);
+ $('accents').innerHTML=`<button class="sw auto ${S.acc?'':'on'}" data-c="" title="ตามธีม">AUTO</button>`+ACC.map(c=>`<button class="sw ${S.acc===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join('');
+ document.querySelectorAll('#skinSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===k.skin));
+ $('dimIn').value=k.dim;$('dimV').textContent=Math.round(k.dim*100)+'%';$('blurIn').value=k.blur;$('blurV').textContent=k.blur+' px';
+ $('customBtns').innerHTML=t.img?`<label class="f" style="flex:1 1 180px">ชื่อธีม<input type="text" id="thName" maxlength="24" value="${esc(t.name)}"></label><button class="btn red" id="delTheme" style="align-self:flex-end">ลบธีมรูปนี้</button>`:'';
+ if(t.img){$('thName').onchange=e=>renameTheme(t,e.target.value);$('delTheme').onclick=()=>{if(!confirmBox('ลบธีมรูป "'+t.name+'"?'))return;customs=customs.filter(c=>c.id!==t.id);LS.set('themes',customs);delete S.tweak[t.id];S.theme='neon';save();applyTheme();toast('ลบธีมแล้ว')}}}
+function renameTheme(t,n){const i=customs.findIndex(c=>c.id===t.id);n=(n||'').trim().slice(0,24);if(i<0||!n)return;customs[i].name=n;LS.set('themes',customs);renderThemes();toast('เปลี่ยนชื่อธีมแล้ว')}
+$('themes').addEventListener('click',e=>{if(e.target.closest('#upBtn')){$('upIn').click();return}const b=e.target.closest('[data-t]');if(!b)return;S.theme=b.dataset.t;S.acc=null;save();applyTheme();const t=curTheme();send({cmd:'theme',accent:S.acc||tw(t).ac||t.ac,name:t.name});toast('ใช้ธีม '+t.name)});
+$('accents').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.acc=b.dataset.c||null;save();applyTheme();send({cmd:'theme',accent:getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()})});
+const setTweak=(k,v)=>{const t=curTheme();S.tweak[t.id]=Object.assign({},S.tweak[t.id]||{},{[k]:v});save();applyTheme()};
+$('skinSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setTweak('skin',b.dataset.s)});
+$('dimIn').addEventListener('input',e=>setTweak('dim',+e.target.value));$('blurIn').addEventListener('input',e=>setTweak('blur',+e.target.value));
+
+/* photo upload -> compressed JPEG + accent colour picked from the photo */
+$('upIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{const sc=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  const data=c.toDataURL('image/jpeg',.8),{ac,light}=pickColors(img);const id='u'+Date.now(),t={id,name:'รูปของฉัน '+(customs.length+1),skin:'dark',ac,dim:light?.5:.38,img:data};
+  const next=[...customs,t];if(!LS.set('themes',next)){toast('พื้นที่ในเครื่องเต็ม ลบธีมรูปเก่าก่อน แล้วลองใหม่');return}customs=next;S.theme=id;S.acc=null;save();applyTheme();toast('ตั้งรูปเป็นธีมแล้ว สีปรับตามรูปให้อัตโนมัติ')};
+ img.onerror=()=>toast('เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG');img.src=url});
+function pickColors(img){const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(img,0,0,48,48);const d=x.getImageData(0,0,48,48).data,bins=new Array(24).fill(0),acc=Array.from({length:24},()=>[0,0,0,0]);let L=0;
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0;L+=.2126*r+.7152*g+.0722*b;if(mx-mn<.08)continue;let h=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;h=(h*60+360)%360;const w=s*s*mx*(mx>.25?1:.2),k=Math.floor(h/15);bins[k]+=w;const a=acc[k];a[0]+=h*w;a[1]+=s*w;a[2]+=mx*w;a[3]+=w}
+ const k=bins.indexOf(Math.max(...bins)),a=acc[k],h=a[3]?a[0]/a[3]:130;return{ac:hsl(h,.85,.6),light:L/(48*48)>.6}}
+function hsl(h,s,l){const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l),c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(c*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
+
+/* ---------- tabs ---------- */
+let view='live';
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+function go(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ if(v==='map'){requestAnimationFrame(sizeMap);updMapStats()}if(v==='trips')renderTrips();if(v==='fuel')renderFuel();if(v==='dtc')renderDtc();window.scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch(e){}}
+
+/* ---------- live data (only from the gauge) ---------- */
+const L={rpm:null,spd:null,tps:null,temp:null,afr:null,bat:null,inj:null,fuel:null,kml:null,odo:null,gear:null,lat:null,lon:null,sats:null,fix:0};
+const hist=[],route=[],trip={rec:false,t0:0,dist:0,max:0,sum:0,n:0};
+const has=k=>typeof L[k]==='number'&&isFinite(L[k]);
+const MAXR=()=>BIKES[S.bike][2]>10000?12000:10000;
+const pol=(a,r)=>[160+r*Math.cos(a),160+r*Math.sin(a)],ang=v=>(135+v*270)*Math.PI/180;
+const arc=(f1,f2,r)=>{const[x1,y1]=pol(ang(f1),r),[x2,y2]=pol(ang(f2),r);return`M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${(f2-f1)*270>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+function drawDial(){const mx=MAXR(),red=S.al.rpm/mx;let t='';
+ for(let v=0;v<=mx;v+=500){const f=v/mx,M=v%1000===0,[a,b]=pol(ang(f),134),[c,d]=pol(ang(f),M?120:127);t+=`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${f>=red?'var(--red)':'var(--mut)'}" stroke-width="${M?2.4:1.2}" stroke-linecap="round"/>`;
+  if(M&&v%2000===0){const[x,y]=pol(ang(f),104);t+=`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" font-style="italic" font-family="Chakra Petch,sans-serif" fill="${f>=red?'var(--red)':'var(--mut)'}">${v/1000}</text>`}}
+ $('dialSvg').innerHTML=`<defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="var(--cy)"/><stop offset="1" stop-color="var(--ac)"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="5"/></filter></defs>
+ <path d="${arc(0,1,146)}" stroke="var(--soft)" stroke-width="14" fill="none" stroke-linecap="round"/><path d="${arc(red,1,146)}" stroke="var(--red)" stroke-width="14" fill="none" opacity=".35"/>
+ <path id="dArcG" stroke="url(#dg)" stroke-width="14" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".7"/><path id="dArc" stroke="url(#dg)" stroke-width="14" fill="none" stroke-linecap="round"/>${t}`}
+function updDial(){const f=has('rpm')?Math.min(1,L.rpm/MAXR()):0,d=f<.004?'':arc(0,f,146);$('dArc').setAttribute('d',d);$('dArcG').setAttribute('d',d);
+ $('dSpd').textContent=has('spd')?Math.round(L.spd):'--';$('dRpm').textContent=has('rpm')?(Math.round(L.rpm/10)*10).toLocaleString()+' rpm':'-- rpm';$('dGear').textContent=L.gear==null?'-':L.gear;
+ $('sOdo').textContent=has('odo')?L.odo.toFixed(0):'--';$('sSat').textContent=has('sats')?L.sats:'--'}
+const IC={afr:'<path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/>',temp:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>',bat:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',tps:'<path d="M4 18h16M7 14l4-6 3 4 3-5"/>',fuel:'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12"/>',kml:'<path d="M4 17a8 8 0 1 1 16 0M12 17l3-4"/>'};
+const TILES=[['afr','AFR','A/F',1,10,18],['temp','อุณหภูมิน้ำ','°C',0,20,120],['bat','แบตเตอรี่','V',1,10,15],['tps','คันเร่ง','%',0,0,100],['fuel','น้ำมันในถัง','L',2,0,0],['kml','อัตราสิ้นเปลือง','km/L',1,0,80]];
+$('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="card glass tile idle" id="t-${k}"><div class="lbl"><span>${l}</span><svg viewBox="0 0 24 24">${IC[k]}</svg></div><div class="v num"><span id="tv-${k}">--</span><span class="u">${u}</span></div><div class="bar"><i id="tb-${k}"></i></div></div>`).join('');
+const warnOf=k=>has(k)&&((k==='temp'&&L.temp>=S.al.temp)||(k==='bat'&&L.bat<S.al.bat)||(k==='afr'&&has('tps')&&L.tps>5&&(L.afr>S.al.afr||L.afr<11))||(k==='fuel'&&L.fuel<BIKES[S.bike][1]*.15));
+function updTiles(){for(const[k,,,d,lo,hi]of TILES){const ok=has(k),mx=k==='fuel'?BIKES[S.bike][1]:hi;$('tv-'+k).textContent=ok&&!(k==='kml'&&!L.kml)?L[k].toFixed(d):'--';$('tb-'+k).style.width=ok?Math.max(0,Math.min(100,(L[k]-lo)/(mx-lo)*100))+'%':'0';$('t-'+k).classList.toggle('idle',!ok);$('t-'+k).classList.toggle('warn',warnOf(k))}
+ const m=[];if(has('rpm')&&L.rpm>=S.al.rpm)m.push('รอบสูง เปลี่ยนเกียร์');if(warnOf('temp'))m.push('เครื่องร้อนจัด');if(warnOf('bat'))m.push('แบตต่ำ');if(warnOf('fuel'))m.push('น้ำมันใกล้หมด');if(warnOf('afr'))m.push('AFR ผิดปกติ');
+ $('alert').classList.toggle('on',m.length>0);$('alertTxt').textContent=m.join(' · ')}
+const sp=$('spark');
+function drawSpark(){const W=sp.clientWidth,H=sp.clientHeight,d=devicePixelRatio||1;if(!W)return;if(sp.width!==W*d){sp.width=W*d;sp.height=H*d}const x=sp.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ const cs=getComputedStyle(document.documentElement);x.strokeStyle=cs.getPropertyValue('--line');x.lineWidth=1;for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,H*i/4);x.lineTo(W,H*i/4);x.stroke()}
+ if(hist.length<2){x.fillStyle=cs.getPropertyValue('--mut');x.font='14px Noto Sans Thai,sans-serif';x.textAlign='center';x.fillText('กราฟจะขึ้นเมื่อเชื่อมต่อเกจ',W/2,H/2+5);return}
+ const n=600,h=hist.slice(-n);for(const[k,c,mx]of[['rpm',cs.getPropertyValue('--ac'),MAXR()],['spd',cs.getPropertyValue('--cy'),140]]){x.strokeStyle=c;x.lineWidth=2.2;x.lineJoin='round';x.beginPath();h.forEach((q,i)=>{const px=W-(h.length-1-i)*W/(n-1),py=H-4-((q[k]||0)/mx)*(H-8);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()}}
+
+/* ---------- geo / map ---------- */
+const R=6371000,toXY=(lat,lon,o)=>[(lon-o.lon)*Math.PI/180*R*Math.cos(o.lat*Math.PI/180),-(lat-o.lat)*Math.PI/180*R];
+const hav=(a,b)=>{const dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180,s=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+const spdCol=v=>{const st=[[0,[56,207,255]],[40,[124,255,46]],[80,[255,197,61]],[120,[255,77,99]]];for(let i=1;i<st.length;i++)if(v<=st[i][0]){const f=(v-st[i-1][0])/(st[i][0]-st[i-1][0]),a=st[i-1][1],b=st[i][1];return`rgb(${a.map((c,j)=>Math.round(c+(b[j]-c)*f))})`}return'rgb(255,77,99)'};
+const mc=$('map');let mapFit=true,vw=null,scaleTxt='';
+function sizeMap(){const r=mc.getBoundingClientRect(),d=devicePixelRatio||1;mc.width=r.width*d;mc.height=r.height*d;mapFit=true}
+function fitOf(pts,W,H,pad){const o={lat:pts[0].lat,lon:pts[0].lon};let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pts){const[x,y]=toXY(p.lat,p.lon,o);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const s=Math.min((W-pad*2)/Math.max(80,x1-x0),(H-pad*2)/Math.max(80,y1-y0));return{o,s,cx:W/2-(x0+x1)/2*s,cy:H/2-(y0+y1)/2*s}}
+function routeLines(ctx,pts,f,w){const P=p=>{const[x,y]=toXY(p.lat,p.lon,f.o);return[f.cx+x*f.s,f.cy+y*f.s]};if(pts.length<2)return P;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=w+4;ctx.beginPath();pts.forEach((p,i)=>{const[x,y]=P(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.lineWidth=w;for(let i=1;i<pts.length;i++){const[a,b]=P(pts[i-1]),[c,d]=P(pts[i]);ctx.strokeStyle=spdCol(pts[i].s||0);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}return P}
+function drawMap(){if(view!=='map')return;const W=mc.width,H=mc.height,d=devicePixelRatio||1,x=mc.getContext('2d');x.clearRect(0,0,W,H);const gps=has('lat')&&L.fix>=2;
+ $('mapMsg').style.display=gps?'none':'grid';$('mapMsgS').textContent=WS?'จอดรถในที่โล่ง รอดาวเทียมสักครู่':'เชื่อมต่อเกจก่อน แล้วจอดในที่โล่งสักครู่';if(!gps)return;
+ const pts=route.length?route:[{lat:L.lat,lon:L.lon,s:0}];if(mapFit||!vw){vw=fitOf(pts,W,H,70*d);mapFit=false}
+ const step=[50,100,200,500,1000,2000,5000].find(m=>m*vw.s>70*d)||10000,g=step*vw.s,cs=getComputedStyle(document.documentElement);x.strokeStyle=cs.getPropertyValue('--line');x.lineWidth=1;
+ for(let a=((vw.cx%g)+g)%g;a<W;a+=g){x.beginPath();x.moveTo(a,0);x.lineTo(a,H);x.stroke()}for(let b=((vw.cy%g)+g)%g;b<H;b+=g){x.beginPath();x.moveTo(0,b);x.lineTo(W,b);x.stroke()}
+ const st=`ช่องละ ${step>=1000?step/1000+' km':step+' m'}`;if(st!==scaleTxt){scaleTxt=st;$('mScale').textContent=st}
+ const P=routeLines(x,pts,vw,5*d);if(route.length){const[sx,sy]=P(route[0]);x.fillStyle='#fff';x.strokeStyle='#071207';x.lineWidth=2*d;x.beginPath();x.arc(sx,sy,6*d,0,7);x.fill();x.stroke()}
+ const[cx,cy]=P({lat:L.lat,lon:L.lon}),t=performance.now()/1000,ac=cs.getPropertyValue('--ac');if(cx<20*d||cx>W-20*d||cy<20*d||cy>H-20*d)mapFit=true;
+ x.fillStyle=ac;x.globalAlpha=.25*(1-(t%1.4)/1.4);x.beginPath();x.arc(cx,cy,(10+(t%1.4)/1.4*26)*d,0,7);x.fill();x.globalAlpha=1;x.beginPath();x.arc(cx,cy,9*d,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=3*d;x.stroke()}
+$('fitBtn').onclick=()=>{mapFit=true};
+function updMapStats(){$('mSpd').textContent=has('spd')?Math.round(L.spd):'--';$('mDist').textContent=(trip.dist/1000).toFixed(2);$('mSats').textContent=has('sats')?L.sats:'--';$('mPos').textContent=has('lat')?L.lat.toFixed(5)+', '+L.lon.toFixed(5):'—';
+ const s=WS&&trip.t0?Math.floor((Date.now()-trip.t0)/1000):0;$('mTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ $('mMax').innerHTML=Math.round(trip.max)+'<span class="u">km/h</span>';$('mAvg').innerHTML=(trip.n?Math.round(trip.sum/trip.n):0)+'<span class="u">km/h</span>';$('mFix').innerHTML=L.fix>=3?'3D':L.fix===2?'2D':'—';
+ $('recBtn').disabled=!route.length;$('recBtn').innerHTML=(WS?'<span class="recdot" style="background:#34e07a"></span>':'')+'ล้างเส้นทาง'}
+$('recBtn').onclick=()=>{route.length=0;Object.assign(trip,{dist:0,max:0,sum:0,n:0,t0:Date.now()});lastP=null;mapFit=true;updMapStats()};
+
+/* trips live on the gauge's SD card; pull new ones into this phone */
+async function pullTrips(){if(!WS){toast('เชื่อมต่อเกจก่อน');return}const b=$('pullBtn');b.disabled=true;$('pullNote').textContent='กำลังอ่านรายการทริปในเกจ…';
+ try{const list=await api('/api/trips'),gid=(GI&&GI.id)||'gauge',mine=LS.get('trips',[]),have=new Set(mine.map(t=>String(t.id)));let got=0;
+  const todo=(Array.isArray(list)?list:[]).filter(t=>!have.has(gid+'-'+t.id));
+  for(const[i,t]of todo.entries()){$('pullNote').textContent=`กำลังดึงทริป ${i+1}/${todo.length}…`;const d=await api('/api/trips/'+encodeURIComponent(t.id),{timeout:20000});
+   mine.unshift({id:gid+'-'+t.id,date:d.date||t.date,dist:+d.dist||0,dur:+d.dur||0,max:+d.max||0,avg:+d.avg||0,kml:+d.kml||0,bike:d.bike||BIKES[S.bike][0],pts:Array.isArray(d.pts)?d.pts.slice(0,1500):[]});got++}
+  mine.sort((a,b)=>new Date(b.date)-new Date(a.date));if(!LS.set('trips',mine.slice(0,200))){toast('พื้นที่ในมือถือเต็ม ลบทริปเก่าก่อน');return}
+  $('pullNote').textContent=got?`ดึงมาใหม่ ${got} ทริป`:'ไม่มีทริปใหม่ในเกจ';renderTrips()}
+ catch(e){$('pullNote').textContent='';toast('ดึงทริปไม่สำเร็จ: '+e.message)}finally{b.disabled=!WS}}
+$('pullBtn').onclick=pullTrips;
+
+/* ---------- trips ---------- */
+const EMPTY_ROUTE='<svg viewBox="0 0 100 100" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M14 78c14-2 10-30 30-28s14 24 30 18 6-34 16-46" stroke-dasharray="2 9"/><circle cx="14" cy="78" r="6" fill="var(--ac)" stroke="none"/><path d="M86 22c0 9-9 16-9 16s-9-7-9-16a9 9 0 0 1 18 0z" fill="var(--ac)" stroke="none"/></svg>';
+function miniRoute(t,w,h,sw){const pts=t.pts.map(p=>({lat:p[0],lon:p[1],s:p[2]}));if(pts.length<2)return'';const f=fitOf(pts,w,h,8),pt=p=>{const[x,y]=toXY(p.lat,p.lon,f.o);return[f.cx+x*f.s,f.cy+y*f.s]};let s='';
+ for(let i=1;i<pts.length;i++){const[a,b]=pt(pts[i-1]),[c,d]=pt(pts[i]);s+=`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${spdCol(pts[i].s)}" stroke-width="${sw||2.5}" stroke-linecap="round"/>`}return s}
+const fmtDur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} ชม. ${m} นาที`:`${m} นาที`};
+const fmtDate=iso=>new Date(iso).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+function renderTrips(){const ts=LS.get('trips',[]),tot=ts.reduce((a,t)=>a+t.dist,0)/1000,best=ts.length?Math.max(...ts.map(t=>t.max)):0;
+ $('tripSum').innerHTML=[['ระยะรวม',tot.toFixed(1),'km'],['จำนวนทริป',ts.length,'ทริป'],['เร็วสุด',Math.round(best),'km/h']].map(([l,v,u])=>`<div class="card glass tile"><div class="lbl">${l}</div><div class="v num">${v}<span class="u">${u}</span></div></div>`).join('');
+ $('tripList').innerHTML=ts.length?ts.map(t=>`<button class="trip glass" data-t="${esc(t.id)}"><svg viewBox="0 0 96 72" aria-hidden="true">${miniRoute(t,96,72)}</svg><div><b>${fmtDate(t.date)}</b><div class="meta"><span class="num" style="color:var(--ink);font-size:18px">${(t.dist/1000).toFixed(1)} km</span><span>${fmtDur(t.dur)}</span><span>สูงสุด ${Math.round(t.max)} km/h</span><span>${t.kml?t.kml.toFixed(1)+' km/L':''}</span></div></div></button>`).join('')
+  :`<div class="card glass empty">${EMPTY_ROUTE}<b>ยังไม่มีทริปในมือถือ</b><p>ขี่ได้เลยไม่ต้องเปิดมือถือ เกจจะบันทึกเอง แล้วกลับมาต่อเกจ กด “ดึงทริปจากเกจ”</p></div>`;
+ $('pullBtn').disabled=!WS}
+$('tripList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=LS.get('trips',[]).find(x=>String(x.id)===b.dataset.t);if(t)openTrip(t)});
+function openTrip(t){const sp=t.pts.map(p=>p[2]),n=Math.max(2,sp.length);let path='';sp.forEach((v,i)=>{path+=(i?'L':'M')+(i/(n-1)*600).toFixed(1)+' '+(150-v/140*140).toFixed(1)});
+ $('sheetIn').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><b style="font-size:18px">${fmtDate(t.date)}</b><div class="note" style="margin:0">${esc(t.bike)}</div></div><button class="btn" id="shClose">ปิด</button></div>
+ <svg class="bigroute" viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" aria-label="เส้นทางทริป">${miniRoute(t,700,260,5)}</svg>
+ <div class="grid g4" style="margin:12px 0">${[['ระยะทาง',(t.dist/1000).toFixed(2),'km'],['เวลา',fmtDur(t.dur),''],['เร็วสุด',Math.round(t.max),'km/h'],['เฉลี่ย',Math.round(t.avg),'km/h'],['กม./ลิตร',t.kml?t.kml.toFixed(1):'--','km/L']].map(([l,v,u])=>`<div class="card glass tile"><div class="lbl">${l}</div><div class="v num" style="font-size:24px">${v}<span class="u">${u}</span></div></div>`).join('')}</div>
+ <div class="card glass"><h2>ความเร็วตลอดทริป</h2><svg viewBox="0 0 600 150" width="100%" height="150" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="var(--ac)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${path} L600 150 L0 150Z" fill="var(--ac)" opacity=".14"/></svg></div>
+ <div class="row" style="margin-top:12px"><button class="btn" id="shCsv">คัดลอกเป็น CSV</button><button class="btn red" id="shDel">ลบทริปนี้</button></div>`;
+ $('sheet').classList.add('on');$('shClose').onclick=closeSheet;
+ $('shCsv').onclick=async()=>{try{await navigator.clipboard.writeText('lat,lon,speed_kmh\n'+t.pts.map(p=>p.join(',')).join('\n'));toast('คัดลอก CSV แล้ว')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}};
+ $('shDel').onclick=()=>{if(!confirmBox('ลบทริปนี้?'))return;LS.set('trips',LS.get('trips',[]).filter(x=>x.id!==t.id));closeSheet();renderTrips();toast('ลบทริปแล้ว')}}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ---------- fuel ---------- */
+function renderFuel(){const f=LS.get('fills',[]).slice().sort((a,b)=>a.o-b.o),seg=[];for(let i=1;i<f.length;i++)if(f[i].o>f[i-1].o)seg.push({d:f[i].d,kml:(f[i].o-f[i-1].o)/f[i].l,cost:f[i].p?f[i].p/(f[i].o-f[i-1].o):0});
+ const avg=seg.length?seg.reduce((a,s)=>a+s.kml,0)/seg.length:0,cpk=seg.filter(s=>s.cost).map(s=>s.cost),cost=cpk.length?cpk.reduce((a,b)=>a+b)/cpk.length:0;
+ $('fuelSum').innerHTML=[['เฉลี่ยจากการเติมจริง',avg?avg.toFixed(1):'--','km/L'],['เกจคำนวณตอนนี้',has('kml')&&L.kml?L.kml.toFixed(1):'--','km/L'],['ค่าน้ำมันต่อกิโล',cost?cost.toFixed(2):'--','บาท/km']].map(([l,v,u])=>`<div class="card glass tile"><div class="lbl">${l}</div><div class="v num">${v}<span class="u">${u}</span></div></div>`).join('');
+ const mx=Math.max(60,...seg.map(s=>s.kml)),bw=100/Math.max(4,seg.length);
+ $('fuelChart').innerHTML=seg.length?seg.map((s,i)=>{const h=s.kml/mx*140;return`<rect x="${i*bw+bw*.18}%" y="${162-h}" width="${bw*.64}%" height="${h}" rx="7" fill="var(--ac)" opacity="${.55+.45*(i===seg.length-1)}"/><text x="${i*bw+bw/2}%" y="${154-h}" text-anchor="middle" font-size="13" font-weight="700" font-style="italic" font-family="Chakra Petch,sans-serif" fill="var(--ink)">${s.kml.toFixed(1)}</text><text x="${i*bw+bw/2}%" y="180" text-anchor="middle" font-size="11" fill="var(--mut)">${esc(s.d.slice(5))}</text>`}).join('')
+  :'<text x="50%" y="88" text-anchor="middle" fill="var(--mut)" font-size="14">บันทึกการเติมเต็มถังอย่างน้อย 2 ครั้ง</text><text x="50%" y="110" text-anchor="middle" fill="var(--mut)" font-size="14">กราฟ กม./ลิตร จะขึ้นที่นี่</text>';
+ $('fuelList').innerHTML=f.slice().reverse().map(x=>`<div class="li"><span class="num" style="width:62px">${x.l.toFixed(2)}L</span><span class="grow">${esc(x.d)} · ไมล์ ${x.o.toLocaleString()}</span><span style="color:var(--mut)">${x.p?x.p+' ฿':''}</span><button class="btn" data-del="${x.t}" style="min-height:34px;padding:0 10px" aria-label="ลบรายการ">ลบ</button></div>`).join('');
+ const odo=has('odo')?L.odo:(f.length?f[f.length-1].o:null);let oil;
+ if(odo==null)oil=`<h2>เปลี่ยนน้ำมันเครื่อง</h2><p class="note" style="margin:0">เชื่อมต่อเกจ หรือบันทึกการเติมน้ำมันพร้อมเลขไมล์ก่อน แล้วระบบจะนับระยะให้</p>`;
+ else{if(S.oilLast==null){S.oilLast=odo;save()}const since=Math.max(0,odo-S.oilLast),pct=Math.min(100,since/S.oilEvery*100);
+  oil=`<h2>เปลี่ยนน้ำมันเครื่อง</h2><div class="row" style="justify-content:space-between"><div><div class="num" style="font-size:30px">${Math.max(0,S.oilEvery-since).toFixed(0)}<span class="u" style="font-size:14px;color:var(--mut);font-style:normal"> km ก่อนถึงกำหนด</span></div><div class="note" style="margin:2px 0 0">วิ่งไปแล้ว ${since.toFixed(0)} / ${S.oilEvery} km</div></div><button class="btn" id="oilDone">เปลี่ยนแล้ว</button></div><div class="bar"><i style="width:${pct}%;background:${pct>90?'var(--red)':'var(--ac)'}"></i></div>
+  <label class="f" style="margin-top:12px">เปลี่ยนทุก (km)<select id="oilEvery">${[800,1000,1500,2000,3000].map(v=>`<option ${v===S.oilEvery?'selected':''}>${v}</option>`).join('')}</select></label>`}
+ $('oilCard').innerHTML=oil;if($('oilDone')){$('oilDone').onclick=()=>{S.oilLast=odo;save();renderFuel();toast('บันทึกการเปลี่ยนน้ำมันเครื่องแล้ว')};$('oilEvery').onchange=e=>{S.oilEvery=+e.target.value;save();renderFuel()}}}
+$('fuelList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!confirmBox('ลบรายการเติมน้ำมันนี้?'))return;LS.set('fills',LS.get('fills',[]).filter(x=>String(x.t)!==b.dataset.del));renderFuel()});
+$('fDate').value=new Date().toISOString().slice(0,10);
+$('fillForm').addEventListener('submit',e=>{e.preventDefault();const l=+$('fLit').value,o=+$('fOdo').value;if(!(l>0&&o>0))return;const f=LS.get('fills',[]);f.push({t:Date.now(),d:$('fDate').value,l,o,p:+$('fPrice').value||0});LS.set('fills',f);$('fLit').value='';$('fPrice').value='';$('fOdo').value='';renderFuel();toast('บันทึกการเติมน้ำมันแล้ว')});
+
+/* ---------- DTC ---------- */
+const DTCDB={P0117:['เซ็นเซอร์อุณหภูมิน้ำ (ECT) แรงดันต่ำ','เช็คปลั๊กและสายเซ็นเซอร์อุณหภูมิน้ำ'],P0118:['เซ็นเซอร์อุณหภูมิน้ำ (ECT) แรงดันสูง','เช็คสายขาดหรือปลั๊กหลวม'],P0122:['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันต่ำ','เช็คปลั๊ก TPS และตั้งค่าลิ้นเร่ง'],P0123:['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันสูง','เช็คสาย TPS'],P0131:['วงจร O2 Sensor แรงดันต่ำ','เช็คปลั๊ก O2 และรอยรั่วท่อไอเสีย'],P0201:['หัวฉีดสูบ 1 ผิดปกติ','เช็คปลั๊กหัวฉีด และล้างหัวฉีด'],P0107:['เซ็นเซอร์ MAP แรงดันต่ำ','เช็คท่อสุญญากาศและปลั๊ก MAP'],P0112:['เซ็นเซอร์อากาศเข้า (IAT) แรงดันต่ำ','เช็คปลั๊ก IAT'],P0562:['แรงดันระบบไฟต่ำ','เช็คแบตเตอรี่และระบบชาร์จ']};
+let dtc=null,dtcAt=null,dtcTimer=null;
+function renderDtc(){const on=!!WS;$('dtcRead').disabled=!on;$('dtcClear').disabled=!on;$('dtcTime').textContent=dtcAt?'อ่านล่าสุด '+dtcAt.toLocaleTimeString('th-TH'):'';
+ $('dtcList').innerHTML=!on&&dtc==null?`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="1.4"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.5"/></svg><b>เชื่อมต่อเกจเพื่ออ่านรหัส</b><p>รหัสเสียอ่านตรงจากกล่อง ECU ของรถผ่านเกจ</p></div>`
+  :dtc==='busy'?'<p class="note" style="text-align:center;padding:24px 0">กำลังสื่อสารกับกล่อง…</p>':dtc==null?'<p class="note" style="text-align:center;padding:24px 0">กด “อ่านรหัส” เพื่อเริ่ม</p>'
+  :dtc.length?dtc.map(([c,a])=>{const d=DTCDB[c]||['ไม่มีคำอธิบายในเครื่อง','ตรวจสอบกับศูนย์บริการ'];return`<div class="li"><span class="code" style="color:${a?'var(--red)':'var(--cy)'}">${esc(c)}</span><div class="grow"><b>${esc(d[0])}</b><div class="note" style="margin:2px 0 0">${esc(d[1])}</div></div><span class="tag ${a?'now':'old'}">${a?'เกิดอยู่ตอนนี้':'เคยเกิด'}</span></div>`}).join('')
+  :'<p style="text-align:center;padding:28px 0;margin:0;color:var(--ac);font-weight:600">ไม่พบรหัสเสีย รถปกติ</p>'}
+function dtcAsk(cmd){send({cmd});dtc='busy';renderDtc();clearTimeout(dtcTimer);dtcTimer=setTimeout(()=>{if(dtc==='busy'){dtc=null;renderDtc();toast('เกจไม่ตอบ ลองอีกครั้ง')}},6000)}
+$('dtcRead').onclick=()=>dtcAsk('dtc_read');$('dtcClear').onclick=()=>{if(confirmBox('ล้างรหัสเสียทั้งหมดในกล่อง ECU?'))dtcAsk('dtc_clear')};
+let pend=null;function confirmBox(msg){if(pend===msg){pend=null;return true}pend=msg;toast(msg+' กดอีกครั้งเพื่อยืนยัน');setTimeout(()=>{if(pend===msg)pend=null},3000);return false}
+
+/* ---------- settings ---------- */
+const AL=[['rpm','รอบสูง','rpm',6000,11500,100,0],['temp','ร้อนจัด','°C',90,120,1,0],['bat','แบตต่ำ','V',11,12.8,.1,1],['afr','AFR บางเกิน','',14.8,17,.1,1]];
+$('alerts').innerHTML=AL.map(([k,l,u,mn,mx,st,d])=>`<label class="f"><span class="lbl"><span>${l}</span><b class="num" style="color:var(--ink);font-size:16px" id="alv-${k}">${S.al[k].toFixed(d)} ${u}</b></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${S.al[k]}" data-al="${k}"></label>`).join('');
+$('alerts').addEventListener('input',e=>{const k=e.target.dataset.al;if(!k)return;const a=AL.find(x=>x[0]===k);S.al[k]=+e.target.value;$('alv-'+k).textContent=S.al[k].toFixed(a[6])+' '+a[2];save();if(k==='rpm')drawDial()});
+$('alerts').addEventListener('change',()=>send({cmd:'alerts',...S.al}));
+$('bikeSel').innerHTML=BIKES.map((b,i)=>`<option value="${i}">${b[0]}</option>`).join('');$('bikeSel').value=S.bike;
+$('bikeSel').onchange=e=>{S.bike=+e.target.value;save();$('bikeName').textContent=BIKES[S.bike][0];drawDial();send({cmd:'bike',index:S.bike})};
+$('ipIn').value=S.ip;$('ipShow').textContent='http://'+S.ip;$('ipIn').onchange=e=>{S.ip=e.target.value.trim()||'192.168.4.1';save();$('ipShow').textContent='http://'+S.ip};
+$('expBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({settings:S,trips:LS.get('trips',[]),fills:LS.get('fills',[])}));toast('คัดลอกข้อมูล (ไม่รวมรูปธีม) แล้ว')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}};
+$('wipeBtn').onclick=()=>{if(!confirmBox('ลบทริป การเติมน้ำมัน และธีมรูปทั้งหมดในเครื่องนี้?'))return;LS.set('trips',[]);LS.set('fills',[]);LS.set('themes',[]);customs=[];S.theme='neon';S.acc=null;S.tweak={};save();applyTheme();renderTrips();renderFuel();toast('ลบข้อมูลแล้ว')};
+
+/* ---------- my gauge: info, push theme / logo, Pro code (HTTP API on the gauge) ---------- */
+const ACCOUNT_URL='https://wuttt22.github.io/smart-gauge/';/* หน้าบัญชีออนไลน์ (GitHub Pages) */
+let GI=null;
+const apiBase=()=>location.protocol==='http:'&&location.hostname===S.ip?'':'http://'+S.ip;
+async function api(path,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),opt.timeout||8000);try{const r=await fetch(apiBase()+path,{...opt,signal:c.signal,headers:opt.body?{'Content-Type':'application/json'}:undefined});if(!r.ok)throw new Error('HTTP '+r.status);const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}finally{clearTimeout(t)}}
+const isPro=()=>GI&&GI.license&&GI.license.plan==='pro';
+async function fetchInfo(){try{GI=await api('/api/info');renderGauge();renderThemes()}catch(e){GI=null;renderGauge()}}
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
+function renderGauge(){const el=$('gaugeCard');
+ if(!WS){el.innerHTML=`<h2>เกจของฉัน</h2><div class="row" style="justify-content:space-between"><p style="margin:0;color:var(--mut);font-size:14px;flex:1 1 220px">เชื่อมต่อเกจก่อน เพื่อส่งธีม ส่งโลโก้ ปลดล็อก Pro และดึงทริปที่เกจบันทึกไว้</p><button class="btn pri" id="gcConn">เชื่อมต่อเกจ</button></div>${importBlock()}`;$('gcConn').onclick=connect;bindImport();return}
+ if(!GI){el.innerHTML='<h2>เกจของฉัน</h2><p class="note" style="margin:0">กำลังอ่านข้อมูลเกจ…</p>';return}
+ const st=GI.storage||{},pct=st.total?Math.min(100,st.used/st.total*100):0,lic=GI.license||{};
+ el.innerHTML=`<h2>เกจของฉัน <span class="plan ${isPro()?'prob':'free'}" style="margin-left:auto">${isPro()?'PRO':'FREE'}</span></h2>
+ <div class="grid g2 stackm"><div class="kv"><span>รหัสเกจ</span><b class="num">${esc(GI.id||'-')}</b><span>เฟิร์มแวร์</span><b>${esc(GI.fw||'-')}</b><span>ธีมในเกจ</span><b>${esc((GI.theme&&GI.theme.name)||'-')}</b><span>ทริปในเกจ</span><b>${GI.trips|0} ทริป</b>${lic.email?`<span>บัญชี</span><b>${esc(lic.email)}</b>`:''}</div>
+ <div><div class="lbl"><span>พื้นที่ในเกจ</span><span>${st.total?kb(st.used)+' / '+kb(st.total):'-'}</span></div><div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="gcTheme">ส่งธีมที่เลือกเข้าเกจ</button><button class="btn" id="gcLogo">โลโก้เปิดเครื่อง <em class="pro" style="margin:0">PRO</em></button></div></div></div>
+ ${isPro()?'':`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>ปลดล็อก Pro: ธีมทั้งหมด · อัปรูปเป็นธีม · โลโก้เปิดเครื่อง · ทริปไม่จำกัด</span></div>
+  <div class="row"><input type="text" id="gcCode" placeholder="ใส่รหัส Pro" autocomplete="off" style="flex:1 1 200px;text-transform:uppercase"><button class="btn pri" id="gcUnlock">ปลดล็อก</button></div>
+  <p class="note">ยังไม่มีรหัส? ซื้อและรับรหัสได้ที่หน้าบัญชี <a href="${ACCOUNT_URL}" style="color:var(--ac)" target="_blank" rel="noopener">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> (ต้องใช้เน็ต) โดยใช้รหัสเกจด้านบน</p></div>`}${importBlock()}`;bindImport();
+ $('gcTheme').onclick=pushTheme;$('gcLogo').onclick=()=>{if(!isPro()){toast('โลโก้เปิดเครื่องใช้ได้ใน Pro');return}$('logoIn').click()};
+ if($('gcUnlock'))$('gcUnlock').onclick=unlock}
+/* settings bundle from the online account page (SGCFG1.<base64url JSON>) — pasted while offline */
+const importBlock=()=>`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>นำเข้าจากบัญชี (ชื่อ รุ่นรถ ธีม ค่าเตือน และรหัส Pro)</span></div>
+ <div class="row"><input type="text" id="impIn" placeholder="วางชุดตั้งค่า SGCFG1…" autocomplete="off" style="flex:1 1 220px"><button class="btn pri" id="impBtn">นำเข้า</button></div>
+ <p class="note">คัดลอกชุดตั้งค่าได้จากหน้าเกจในเว็บบัญชี <a href="${ACCOUNT_URL}" target="_blank" rel="noopener" style="color:var(--ac)">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> ตอนมือถือมีเน็ต</p></div>`;
+function bindImport(){$('impBtn').onclick=()=>importBundle($('impIn').value)}
+function parseBundle(t){t=(t||'').trim();if(!t.startsWith('SGCFG1.'))throw new Error('ไม่ใช่ชุดตั้งค่าของ Smart Gauge');let b=t.slice(7).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+ const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o.v!==1||!/^SG-[A-F0-9]{6,12}$/.test(o.id||''))throw new Error('ชุดตั้งค่าไม่สมบูรณ์');return o}
+async function importBundle(t){let o;try{o=parseBundle(t)}catch(e){toast(e.message||'อ่านชุดตั้งค่าไม่ได้');return}
+ if(GI&&GI.id&&GI.id!==o.id){toast('ชุดนี้เป็นของเกจ '+o.id+' แต่ที่ต่ออยู่คือ '+GI.id);return}
+ if(Number.isInteger(o.bike)&&BIKES[o.bike]){S.bike=o.bike;$('bikeSel').value=o.bike;$('bikeName').textContent=BIKES[o.bike][0]}
+ if(o.al&&typeof o.al==='object')for(const k of['rpm','temp','bat','afr'])if(typeof o.al[k]==='number'){S.al[k]=o.al[k];const r=document.querySelector(`[data-al="${k}"]`),a=AL.find(x=>x[0]===k);if(r){r.value=o.al[k];$('alv-'+k).textContent=o.al[k].toFixed(a[6])+' '+a[2]}}
+ if(PRESETS.some(p=>p.id===o.theme)){S.theme=o.theme;S.acc=null}save();applyTheme();
+ if(!WS){toast('นำเข้าในเว็บแล้ว · ต่อเกจแล้วกดนำเข้าอีกครั้ง เพื่อส่งเข้าเกจ');return}
+ try{if(o.code){const r=await api('/api/license',{method:'POST',body:JSON.stringify({code:o.code})});if(!(r&&r.ok))toast((r&&r.error)||'เกจไม่รับรหัส Pro นี้')}
+  send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});await fetchInfo();await pushTheme();toast('ส่งการตั้งค่าเข้าเกจแล้ว')}catch(e){toast('ส่งเข้าเกจไม่สำเร็จ: '+e.message)}}
+function renderTo(canvas,src,fit,dimRGBA){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height,s=fit==='cover'?Math.max(W/im.width,H/im.height):Math.min(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
+ x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dimRGBA){x.fillStyle=dimRGBA;x.fillRect(0,0,W,H)}res()};im.onerror=rej;im.src=src})}
+async function pushTheme(){const t=curTheme(),k=tw(t);if(isProTheme(t)&&!isPro()){toast('ธีมนี้ใช้ได้ใน Pro · ธีมฟรี: นีออนรังผึ้ง คาร์บอนแข่ง กระดาษแผนที่');return}
+ const c=document.createElement('canvas');c.width=480;c.height=320;
+ try{await renderTo(c,t.img?t.img:artOf(t.id).slice(5,-2),'cover',k.skin==='light'?`rgba(236,239,231,${k.dim})`:`rgba(6,10,7,${k.dim})`)}catch(e){toast('แปลงรูปไม่สำเร็จ');return}
+ const ac=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),img=c.toDataURL('image/jpeg',.85).split(',')[1];
+ $('gcTheme').disabled=true;toast('กำลังส่งธีมเข้าเกจ…');
+ try{await api('/api/theme',{method:'POST',body:JSON.stringify({name:t.name,accent:ac,skin:k.skin,img}),timeout:20000});toast('ส่งธีมเข้าเกจแล้ว');fetchInfo()}catch(e){toast('ส่งไม่สำเร็จ: '+e.message)}finally{if($('gcTheme'))$('gcTheme').disabled=false}}
+$('logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),c=document.createElement('canvas');c.width=480;c.height=320;
+ try{await renderTo(c,url,'contain')}catch(err){toast('เปิดรูปนี้ไม่ได้');return}finally{URL.revokeObjectURL(url)}
+ toast('กำลังส่งโลโก้เข้าเกจ…');try{await api('/api/logo',{method:'POST',body:JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]}),timeout:20000});toast('ตั้งโลโก้เปิดเครื่องแล้ว')}catch(err){toast('ส่งไม่สำเร็จ: '+err.message)}});
+async function unlock(){const code=$('gcCode').value.trim().toUpperCase().replace(/\s+/g,'');if(code.length<12){toast('รหัสสั้นเกินไป ตรวจสอบอีกครั้ง');return}
+ $('gcUnlock').disabled=true;try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code})});if(r&&r.ok){toast('ปลดล็อก Pro แล้ว ใช้ได้ตลอดแม้ไม่มีเน็ต');fetchInfo()}else toast((r&&r.error)||'รหัสไม่ถูกต้อง หรือไม่ใช่ของเกจเครื่องนี้')}catch(e){toast('ติดต่อเกจไม่ได้: '+e.message)}finally{if($('gcUnlock'))$('gcUnlock').disabled=false}}
+
+/* ---------- connection: WebSocket over the gauge's WiFi ---------- */
+let WS=null,want=false,lastMsg=0,retry=null;
+function setConn(s){$('connDot').className='dot '+(s==='on'?'on':s==='try'?'try':'');$('connTxt').textContent=s==='on'?'เชื่อมต่อเกจแล้ว':s==='try'?'กำลังเชื่อมต่อ…':'ยังไม่ได้เชื่อมต่อ';$('connectCard').classList.toggle('off',s==='on');if(view==='dtc')renderDtc();if(s!=='on'&&!WS)GI=null;if(s!==connState){connState=s;renderGauge();if(view==='trips')renderTrips()}}
+let connState='';
+function send(o){if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))}
+function connect(){want=true;clearTimeout(retry);if(location.protocol==='https:'){setConn('off');toast('ต้องเปิดหน้านี้จากเกจ http://'+S.ip+' ถึงจะเชื่อมต่อได้');want=false;return}
+ try{WS&&WS.close()}catch(e){}WS=null;setConn('try');let ws;try{ws=new WebSocket('ws://'+S.ip+'/ws')}catch(e){setConn('off');return}
+ const to=setTimeout(()=>{if(ws.readyState!==1){try{ws.close()}catch(e){}}},5000);
+ ws.onopen=()=>{clearTimeout(to);WS=ws;lastMsg=Date.now();setConn('on');send({cmd:'hello'});const t=curTheme();send({cmd:'theme',accent:getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),name:t.name});send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});trip.t0=Date.now();fetchInfo()};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}lastMsg=Date.now();
+  if(m.t==='live'){for(const k of['rpm','spd','tps','temp','afr','bat','inj','fuel','kml','odo'])if(typeof m[k]==='number')L[k]=m[k];if(m.gear!=null)L.gear=String(m.gear);
+   if(m.gps){if(typeof m.gps.lat==='number'&&typeof m.gps.lon==='number'){L.lat=m.gps.lat;L.lon=m.gps.lon}if(typeof m.gps.sats==='number')L.sats=m.gps.sats;if(typeof m.gps.fix==='number')L.fix=m.gps.fix;if(typeof m.gps.spd==='number'&&typeof m.spd!=='number')L.spd=m.gps.spd}onData()}
+  if(m.t==='dtc'&&Array.isArray(m.codes)){clearTimeout(dtcTimer);dtc=m.codes.map(c=>[String(c[0]),c[1]?1:0]);dtcAt=new Date();renderDtc()}};
+ ws.onclose=()=>{clearTimeout(to);if(WS===ws||!WS){WS=null;setConn(want?'try':'off');if(want)retry=setTimeout(connect,3000)}};ws.onerror=()=>{}}
+function disconnect(){want=false;clearTimeout(retry);try{WS&&WS.close()}catch(e){}WS=null;setConn('off')}
+$('wsBtn').onclick=connect;$('connNow').onclick=connect;$('wsOff').onclick=disconnect;$('connBtn').onclick=()=>WS?go('set'):connect();
+
+/* ---------- incoming data -> trip / history ---------- */
+let lastP=null,histT=0;
+function onData(){const now=performance.now()/1000,gps=has('lat')&&L.fix>=2;
+ if(gps){const p={lat:L.lat,lon:L.lon};if(!lastP){lastP=p;route.push({...p,s:L.spd||0})}else{const d=hav(lastP,p);if(d>3&&d<500){trip.dist+=d;route.push({...p,s:L.spd||0});lastP=p;if(route.length>3000)route.shift()}else if(d>=500)lastP=p}}
+ if(has('spd')){trip.max=Math.max(trip.max,L.spd);if(L.spd>2){trip.sum+=L.spd;trip.n++}}
+ if(now-histT>.1){histT=now;hist.push({rpm:L.rpm,spd:L.spd});if(hist.length>700)hist.shift()}}
+
+/* ---------- render loop ---------- */
+let fr=0;
+function loop(){fr++;
+ if(view==='live'){updDial();if(fr%3===0){updTiles();drawSpark()}}
+ if(view==='map'){drawMap();if(fr%6===0)updMapStats()}
+ if(WS&&fr%30===0&&Date.now()-lastMsg>4000)setConn('try');else if(WS&&fr%30===0)setConn('on');
+ requestAnimationFrame(loop)}
+addEventListener('resize',()=>{if(view==='map')sizeMap()});
+
+/* ---------- boot ---------- */
+$('bikeName').textContent=BIKES[S.bike][0];applyTheme();setConn('off');updTiles();
+if(location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){S.ip=location.hostname;$('ipIn').value=S.ip;$('ipShow').textContent='http://'+S.ip;connect()}
+const fromHash=()=>{const h=(location.hash||'').slice(1);if(['live','map','trips','fuel','dtc','set'].includes(h)&&h!==view)go(h)};fromHash();addEventListener('hashchange',fromHash);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
