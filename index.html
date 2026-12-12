@@ -245,10 +245,12 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
    :`<p style="margin:0 0 12px;color:var(--mut)">เกจนี้ยังเป็น Free · อัปเกรดบัญชีเป็น Pro ก่อน แล้วกลับมารับรหัส</p><button class="btn gold" id="gvBuy" style="width:100%">อัปเกรดเป็น Pro</button>`}</div>
   <div class="card glass span2"><h2>ธีมบนจอเกจ <span class="note" style="margin:0 0 0 auto">ฟรี 3 แบบ · ที่เหลือต้องเป็น Pro</span></h2><div class="thgrid" id="gvThemes"></div></div>
   <div class="card glass"><h2>ค่าเตือน</h2>${ALR.map(([k,l,u,mn,mx,st,d])=>`<label class="f"><span class="rl"><span>${l}</span><b id="gvAv-${k}">${draft.al[k].toFixed(d)} ${u}</b></span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${draft.al[k]}" data-al="${k}"></label>`).join('')}</div>
-  <div class="card glass"><h2>ส่งการตั้งค่าเข้าเกจ</h2>
-   <ol style="margin:0 0 12px;padding-left:20px;color:var(--mut);font-size:14px;line-height:1.7"><li>กด “บันทึก” ด้านล่าง แล้วกด “คัดลอกชุดตั้งค่า”</li><li>มือถือต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด 192.168.4.1</li><li>หน้า “ธีม/ตั้งค่า” → วางในช่อง <b style="color:var(--ink)">นำเข้าจากบัญชี</b></li></ol>
-   <textarea class="bundle" id="gvBundle" readonly aria-label="ชุดตั้งค่า"></textarea><button class="btn pri" id="gvCopyB" style="width:100%;margin-top:10px">คัดลอกชุดตั้งค่า</button>
-   <p class="note">ชุดตั้งค่ามีชื่อเกจ รุ่นรถ ธีม ค่าเตือน และรหัส Pro (ถ้ามี) ใช้ได้กับเกจรหัส ${esc(g.id)} เท่านั้น</p></div>
+  <div class="card glass" style="border-color:rgba(124,255,46,.45)"><h2>ส่งเข้าเกจ</h2>
+   <ol style="margin:0 0 14px;padding-left:20px;color:var(--mut);font-size:15px;line-height:1.8"><li>เปิดหน้านี้ค้างไว้ แล้วไปตั้งค่า WiFi ของมือถือ ต่อ <b style="color:var(--ink)">SMART-GAUGE</b></li><li>กลับมากดปุ่ม <b style="color:var(--ink)">ส่งเข้าเกจ</b> · จบ เกจรับธีม ค่าเตือน และรหัส Pro ทันที</li></ol>
+   <button class="btn pri" id="gvSend" style="width:100%;min-height:56px;font-size:18px"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>ส่งเข้าเกจ</button>
+   <button class="btn" id="gvTry" style="width:100%;margin-top:8px">ยังไม่มีเกจ? ทดลองกับหน้าตั้งค่าเกจตัวอย่าง</button>
+   <details style="margin-top:12px"><summary class="note" style="cursor:pointer">วิธีสำรอง: คัดลอกชุดตั้งค่าไปวางเอง</summary>
+    <textarea class="bundle" id="gvBundle" readonly aria-label="ชุดตั้งค่า" style="margin-top:8px"></textarea><button class="btn" id="gvCopyB" style="width:100%;margin-top:8px">คัดลอกชุดตั้งค่า</button></details></div>
  </div>
  <div class="savebar"><button class="btn pri" id="gvSave" style="box-shadow:0 14px 30px -10px #000">บันทึกการตั้งค่า</button></div>`;
  renderThemesG();$('gvBundle').value=bundle();
@@ -257,15 +259,22 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
  if($('gvBuy'))$('gvBuy').onclick=buy;
  if($('gvIssue'))$('gvIssue').onclick=issue;
  if($('gvCopy'))$('gvCopy').onclick=()=>copy(lic.code,'คัดลอกรหัส Pro แล้ว');
- $('gvCopyB').onclick=()=>copy($('gvBundle').value,'คัดลอกชุดตั้งค่าแล้ว ไปวางในเว็บของเกจ');
- $('gvSave').onclick=saveGauge}
+ $('gvCopyB').onclick=()=>copy($('gvBundle').value,'คัดลอกชุดตั้งค่าแล้ว ไปวางในหน้าตั้งค่าเกจ');
+ $('gvSend').onclick=()=>sendTo(GAUGE_URL);$('gvTry').onclick=()=>sendTo(GAUGE_PREVIEW);
+ $('gvSave').onclick=()=>saveGauge()}
+const GAUGE_URL='http://192.168.4.1/',GAUGE_PREVIEW='https://wuttt22.github.io/smart-gauge/gauge/';
+/* save first, then open the gauge's page carrying the settings in the link; the gauge page applies + sends them itself */
+async function sendTo(base){$('gvSend').disabled=true;$('gvTry').disabled=true;
+ /* on the gauge WiFi there is usually no internet: try to save, but never let that block the hand-off */
+ const code=bundle();await Promise.race([saveGauge(true).catch(()=>false),new Promise(r=>setTimeout(r,2500))]);
+ location.href=base+'#cfg='+code}
 function renderThemesG(){const lic=licOf(curG);$('gvThemes').innerHTML=THEMES.map(([id,n,ac,bg])=>{const locked=!FREE_THEMES.includes(id)&&!lic;return`<button class="tht ${draft.theme===id?'on':''} ${locked?'locked':''}" data-th="${id}" style="background:${bg}" aria-label="ธีม ${n}${locked?' (ต้องเป็น Pro)':''}">${locked?'<span class="lk plan pro">PRO</span>':''}<span class="nm"><i style="background:${ac}"></i>${n}</span></button>`}).join('');
  $('gvThemes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const id=b.dataset.th;if(!FREE_THEMES.includes(id)&&!licOf(curG)){toast('ธีมนี้ต้องเป็น Pro · รับรหัส Pro ของเกจนี้ก่อน');return}draft.theme=id;renderThemesG();$('gvBundle').value=bundle()}}
 async function issue(){const b=$('gvIssue');b.disabled=true;const{data,error}=await sb.rpc('issue_test_license',{gid:curG.id});b.disabled=false;
  if(error){toast(/not pro/.test(error.message)?'บัญชียังไม่เป็น Pro':'ออกรหัสไม่สำเร็จ: '+error.message);return}toast('ออกรหัส Pro แล้ว');await loadGauges();openGauge(curG.id)}
-async function saveGauge(){const b=$('gvSave');b.disabled=true;const settings={bike:draft.bike,theme:draft.theme,al:draft.al};
+async function saveGauge(beforeSend){const b=$('gvSave');b.disabled=true;const settings={bike:draft.bike,theme:draft.theme,al:draft.al};
  const{error}=await sb.from('gauges').update({name:draft.name.trim()||null,settings}).eq('id',curG.id);b.disabled=false;
- if(error){toast('บันทึกไม่สำเร็จ: '+error.message);return}toast('บันทึกแล้ว');await loadGauges();openGauge(curG.id)}
+ if(error){toast('บันทึกไม่สำเร็จ: '+error.message);return false}if(beforeSend)return true;toast('บันทึกแล้ว');await loadGauges();openGauge(curG.id);return true}
 function bundle(){const lic=licOf(curG),o={v:1,id:curG.id,name:draft.name.trim(),bike:draft.bike,theme:draft.theme,al:draft.al,code:lic?lic.code:null};
  return'SGCFG1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(_){toast('คัดลอกไม่ได้ กดค้างที่ข้อความแล้วคัดลอกเอง')}}

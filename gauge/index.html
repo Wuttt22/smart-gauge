@@ -141,6 +141,12 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;color:var(--mut)}
 .seg button.on{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -2px rgba(0,0,0,.3)}
 input[type=range]{width:100%;accent-color:var(--ac);height:28px}
+.hand{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}.hand.on{display:grid}.hand .card{width:min(440px,100%);background:var(--base)}
+.hsteps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hsteps li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--soft)}
+.hsteps li span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line)}
+.hsteps li.ok span{background:var(--ac);color:var(--onAc)}.hsteps li.bad span{background:var(--red);color:#fff}.hsteps li.run span{animation:blink 1s steps(2) infinite}
+.hsteps small{display:block;color:var(--mut);font-size:12.5px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--base);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -278,6 +284,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
+<div class="hand" id="hand" role="dialog" aria-modal="true" aria-live="polite"><div class="card glass" id="handIn"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -535,22 +542,42 @@ const importBlock=()=>`<div style="margin-top:14px;padding-top:14px;border-top:1
 function bindImport(){$('impBtn').onclick=()=>importBundle($('impIn').value)}
 function parseBundle(t){t=(t||'').trim();if(!t.startsWith('SGCFG1.'))throw new Error('ไม่ใช่ชุดตั้งค่าของ Smart Gauge');let b=t.slice(7).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
  const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o.v!==1||!/^SG-[A-F0-9]{6,12}$/.test(o.id||''))throw new Error('ชุดตั้งค่าไม่สมบูรณ์');return o}
+function applyLocal(o){if(Number.isInteger(o.bike)&&BIKES[o.bike]){S.bike=o.bike;$('bikeSel').value=o.bike;$('bikeName').textContent=BIKES[o.bike][0]}
+ if(o.al&&typeof o.al==='object')for(const k of['rpm','temp','bat','afr'])if(typeof o.al[k]==='number'){S.al[k]=o.al[k];const r=document.querySelector(`[data-al="${k}"]`),a=AL.find(x=>x[0]===k);if(r){r.value=o.al[k];$('alv-'+k).textContent=o.al[k].toFixed(a[6])+' '+a[2]}}
+ if(PRESETS.some(p=>p.id===o.theme)){S.theme=o.theme;S.acc=null}save();applyTheme()}
+/* returns [{label, ok, note}] for each thing sent to the gauge */
+async function sendToGauge(o,step){const out=[];
+ if(o.code){step&&step('รหัส Pro');try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code:o.code})});out.push({label:'ปลดล็อก Pro',ok:!!(r&&r.ok),note:r&&!r.ok?(r.error||'เกจไม่รับรหัสนี้'):''})}catch(e){out.push({label:'ปลดล็อก Pro',ok:false,note:e.message})}}
+ step&&step('ค่าเตือนและรุ่นรถ');send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});out.push({label:'ค่าเตือน + รุ่นรถ',ok:true});
+ await fetchInfo();step&&step('ธีม');const ok=await pushTheme(true);out.push({label:'ธีม '+curTheme().name,ok,note:ok?'':(isProTheme(curTheme())&&!isPro()?'ธีมนี้ต้องเป็น Pro':'ส่งไม่สำเร็จ')});return out}
 async function importBundle(t){let o;try{o=parseBundle(t)}catch(e){toast(e.message||'อ่านชุดตั้งค่าไม่ได้');return}
  if(GI&&GI.id&&GI.id!==o.id){toast('ชุดนี้เป็นของเกจ '+o.id+' แต่ที่ต่ออยู่คือ '+GI.id);return}
- if(Number.isInteger(o.bike)&&BIKES[o.bike]){S.bike=o.bike;$('bikeSel').value=o.bike;$('bikeName').textContent=BIKES[o.bike][0]}
- if(o.al&&typeof o.al==='object')for(const k of['rpm','temp','bat','afr'])if(typeof o.al[k]==='number'){S.al[k]=o.al[k];const r=document.querySelector(`[data-al="${k}"]`),a=AL.find(x=>x[0]===k);if(r){r.value=o.al[k];$('alv-'+k).textContent=o.al[k].toFixed(a[6])+' '+a[2]}}
- if(PRESETS.some(p=>p.id===o.theme)){S.theme=o.theme;S.acc=null}save();applyTheme();
- if(!WS){toast('นำเข้าในเว็บแล้ว · ต่อเกจแล้วกดนำเข้าอีกครั้ง เพื่อส่งเข้าเกจ');return}
- try{if(o.code){const r=await api('/api/license',{method:'POST',body:JSON.stringify({code:o.code})});if(!(r&&r.ok))toast((r&&r.error)||'เกจไม่รับรหัส Pro นี้')}
-  send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});await fetchInfo();await pushTheme();toast('ส่งการตั้งค่าเข้าเกจแล้ว')}catch(e){toast('ส่งเข้าเกจไม่สำเร็จ: '+e.message)}}
+ applyLocal(o);if(!WS){toast('นำเข้าในหน้านี้แล้ว · ต่อเกจแล้วกดนำเข้าอีกครั้ง เพื่อส่งเข้าเกจ');return}
+ const r=await sendToGauge(o);toast(r.every(x=>x.ok)?'ส่งการตั้งค่าเข้าเกจแล้ว':'ส่งได้บางส่วน: '+r.filter(x=>!x.ok).map(x=>x.label).join(', '))}
+
+/* one-tap hand-off: the account page opens http://<gauge>/#cfg=SGCFG1… — apply + send automatically */
+const onGaugeHost=()=>location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+function waitWS(ms){return new Promise(res=>{const t0=Date.now(),iv=setInterval(()=>{if(WS&&WS.readyState===1){clearInterval(iv);res(true)}else if(Date.now()-t0>ms){clearInterval(iv);res(false)}},250)})}
+async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.add('on');
+ const paint=(rows,final)=>{B.innerHTML=`<h2 style="font-size:18px;color:var(--ink);margin:0 0 12px">${final?esc(final.title):'กำลังส่งการตั้งค่าเข้าเกจ…'}</h2><ul class="hsteps">${rows.map(r=>`<li class="${r.ok===true?'ok':r.ok===false?'bad':'run'}"><span>${r.ok===true?'✓':r.ok===false?'!':'…'}</span><div><b>${esc(r.label)}</b>${r.note?`<small>${esc(r.note)}</small>`:''}</div></li>`).join('')}</ul>
+  ${final?`<p class="note" style="margin:10px 0 14px">${esc(final.note)}</p><div class="row"><button class="btn pri" id="hLive">ดูเกจสด</button><a class="btn" href="${ACCOUNT_URL}${o?'#g='+o.id:''}">กลับเว็บบัญชี</a></div>`:''}`;
+  if(final)$('hLive').onclick=()=>{H.classList.remove('on');go('live')}};
+ const rows=[];try{o=parseBundle(code);rows.push({label:'อ่านการตั้งค่าจากบัญชี',ok:true,note:(o.name||o.id)+' · '+o.id})}catch(e){rows.push({label:'อ่านการตั้งค่าจากบัญชี',ok:false,note:e.message});paint(rows,{title:'ส่งไม่สำเร็จ',note:'ลองกด “ส่งเข้าเกจ” จากเว็บบัญชีอีกครั้ง'});return}
+ applyLocal(o);rows.push({label:'ตั้งค่าในหน้านี้ (ธีม ค่าเตือน รุ่นรถ)',ok:true});
+ if(!onGaugeHost()){paint(rows,{title:'ทดลองสำเร็จ',note:'หน้านี้เป็นตัวอย่าง ไม่ได้ต่อเกจจริง · ตอนใช้จริง ต่อ WiFi SMART-GAUGE ก่อนกด “ส่งเข้าเกจ” แล้วการตั้งค่าจะเข้าเกจทันที'});return}
+ rows.push({label:'เชื่อมต่อเกจ',ok:null});paint(rows);const ok=await waitWS(12000);rows[rows.length-1]={label:'เชื่อมต่อเกจ',ok,note:ok?'':'หาเกจไม่เจอ · มือถือต่อ WiFi SMART-GAUGE อยู่ไหม'};
+ if(!ok){paint(rows,{title:'ส่งไม่สำเร็จ',note:'ต่อ WiFi ของเกจ แล้วกด “ส่งเข้าเกจ” อีกครั้ง'});return}
+ await fetchInfo();if(GI&&GI.id&&GI.id!==o.id){rows.push({label:'ตรวจรหัสเกจ',ok:false,note:'การตั้งค่านี้เป็นของ '+o.id+' แต่ต่ออยู่กับ '+GI.id});paint(rows,{title:'เกจไม่ตรงกัน',note:'เลือกเกจให้ถูกในเว็บบัญชี แล้วส่งใหม่'});return}
+ const res=await sendToGauge(o,s=>{paint([...rows,{label:'กำลังส่ง'+s,ok:null}])});rows.push(...res);
+ paint(rows,res.every(x=>x.ok)?{title:'ส่งเข้าเกจเรียบร้อย ✓',note:'เกจจำค่าไว้แล้ว ปิดมือถือแล้วออกไปขี่ได้เลย'}:{title:'ส่งได้บางส่วน',note:'ดูรายการที่มีเครื่องหมาย ! แล้วลองส่งใหม่'})}
 function renderTo(canvas,src,fit,dimRGBA){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height,s=fit==='cover'?Math.max(W/im.width,H/im.height):Math.min(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
  x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dimRGBA){x.fillStyle=dimRGBA;x.fillRect(0,0,W,H)}res()};im.onerror=rej;im.src=src})}
-async function pushTheme(){const t=curTheme(),k=tw(t);if(isProTheme(t)&&!isPro()){toast('ธีมนี้ใช้ได้ใน Pro · ธีมฟรี: นีออนรังผึ้ง คาร์บอนแข่ง กระดาษแผนที่');return}
+async function pushTheme(quiet){const t=curTheme(),k=tw(t);if(isProTheme(t)&&!isPro()){if(!quiet)toast('ธีมนี้ใช้ได้ใน Pro · ธีมฟรี: นีออนรังผึ้ง คาร์บอนแข่ง กระดาษแผนที่');return false}
  const c=document.createElement('canvas');c.width=480;c.height=320;
- try{await renderTo(c,t.img?t.img:artOf(t.id).slice(5,-2),'cover',k.skin==='light'?`rgba(236,239,231,${k.dim})`:`rgba(6,10,7,${k.dim})`)}catch(e){toast('แปลงรูปไม่สำเร็จ');return}
+ try{await renderTo(c,t.img?t.img:artOf(t.id).slice(5,-2),'cover',k.skin==='light'?`rgba(236,239,231,${k.dim})`:`rgba(6,10,7,${k.dim})`)}catch(e){if(!quiet)toast('แปลงรูปไม่สำเร็จ');return false}
  const ac=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),img=c.toDataURL('image/jpeg',.85).split(',')[1];
- $('gcTheme').disabled=true;toast('กำลังส่งธีมเข้าเกจ…');
- try{await api('/api/theme',{method:'POST',body:JSON.stringify({name:t.name,accent:ac,skin:k.skin,img}),timeout:20000});toast('ส่งธีมเข้าเกจแล้ว');fetchInfo()}catch(e){toast('ส่งไม่สำเร็จ: '+e.message)}finally{if($('gcTheme'))$('gcTheme').disabled=false}}
+ if($('gcTheme'))$('gcTheme').disabled=true;if(!quiet)toast('กำลังส่งธีมเข้าเกจ…');
+ try{await api('/api/theme',{method:'POST',body:JSON.stringify({name:t.name,accent:ac,skin:k.skin,img}),timeout:20000});if(!quiet)toast('ส่งธีมเข้าเกจแล้ว');fetchInfo();return true}catch(e){if(!quiet)toast('ส่งไม่สำเร็จ: '+e.message);return false}finally{if($('gcTheme'))$('gcTheme').disabled=false}}
 $('logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),c=document.createElement('canvas');c.width=480;c.height=320;
  try{await renderTo(c,url,'contain')}catch(err){toast('เปิดรูปนี้ไม่ได้');return}finally{URL.revokeObjectURL(url)}
  toast('กำลังส่งโลโก้เข้าเกจ…');try{await api('/api/logo',{method:'POST',body:JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]}),timeout:20000});toast('ตั้งโลโก้เปิดเครื่องแล้ว')}catch(err){toast('ส่งไม่สำเร็จ: '+err.message)}});
@@ -593,7 +620,8 @@ addEventListener('resize',()=>{if(view==='map')sizeMap()});
 /* ---------- boot ---------- */
 $('bikeName').textContent=BIKES[S.bike][0];applyTheme();setConn('off');updTiles();
 if(location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){S.ip=location.hostname;$('ipIn').value=S.ip;$('ipShow').textContent='http://'+S.ip;connect()}
-const fromHash=()=>{const h=(location.hash||'').slice(1);if(['live','map','trips','fuel','dtc','set'].includes(h)&&h!==view)go(h)};fromHash();addEventListener('hashchange',fromHash);
+const fromHash=()=>{const h=(location.hash||'').slice(1),m=h.match(/^cfg=(SGCFG1\.[A-Za-z0-9_-]+)$/);if(m){try{history.replaceState(null,'',location.pathname+location.search+'#set')}catch(e){}go('set');handoff(m[1]);return}
+ if(['live','map','trips','fuel','dtc','set'].includes(h)&&h!==view)go(h)};fromHash();addEventListener('hashchange',fromHash);
 requestAnimationFrame(loop);
 }
 </script>
