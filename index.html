@@ -155,7 +155,7 @@ const PRO_PRICE=690;
 /* ====================================================================== */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),2600)}
+let tT;function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),ms||2600)}
 /* background art: neon honeycomb (same as the gauge's free theme) */
 {let h='';for(let r=0;r<24;r++)for(let c=0;c<16;c++){const x=c*86+(r%2)*43,y=r*74,o=(.05+.18*Math.max(0,1-Math.hypot(c-12,r-2)/12)).toFixed(2);h+=`<polygon points="${x},${y-46} ${x+40},${y-23} ${x+40},${y+23} ${x},${y+46} ${x-40},${y+23} ${x-40},${y-23}" fill="none" stroke="#7cff2e" stroke-width="2" opacity="${o}"/>`}
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" preserveAspectRatio="xMidYMid slice"><rect width="1200" height="1600" fill="#040805"/><defs><radialGradient id="r" cx=".85" cy=".1" r=".8"><stop offset="0" stop-color="#2a6a14" stop-opacity=".7"/><stop offset="1" stop-color="#030604" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7cff2e" stop-opacity="0"/><stop offset="1" stop-color="#7cff2e"/></linearGradient></defs><rect width="1200" height="1600" fill="url(#r)"/>${h}<polygon points="-100,1300 1300,500 1300,620 -100,1460" fill="url(#g)" opacity=".22"/></svg>`;
@@ -187,7 +187,10 @@ let lastUid=null;
 sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
  if(!user){lastUid=null;show('auth');return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(route)}});
 async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};renderPlan();await loadGauges();loadBackups()}
-function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})$/);if(m&&user)openGauge(m[1]);else if(user)show('dash')}
+const SENT_MSG={ok:'✓ ส่งเข้าเกจแล้ว · เกจจำค่าไว้แล้ว ออกไปขี่ได้เลย',demo:'✓ ทดลองส่งสำเร็จ · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE ก่อนกดส่ง',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
+function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})(?:&sent=(ok|demo|part))?$/);
+ if(m&&m[2]){try{history.replaceState(null,'','#g='+m[1])}catch(e){}setTimeout(()=>toast(SENT_MSG[m[2]],5000),300)}
+ if(m&&user)openGauge(m[1]);else if(user)show('dash')}
 addEventListener('hashchange',route);
 
 /* ---------- TEST MODE purchase (no real money) ---------- */
@@ -267,7 +270,12 @@ const GAUGE_URL='http://192.168.4.1/',GAUGE_PREVIEW='https://wuttt22.github.io/s
 async function sendTo(base){$('gvSend').disabled=true;$('gvTry').disabled=true;
  /* on the gauge WiFi there is usually no internet: try to save, but never let that block the hand-off */
  const code=bundle();await Promise.race([saveGauge(true).catch(()=>false),new Promise(r=>setTimeout(r,2500))]);
+ try{sessionStorage.setItem('sg_sending',JSON.stringify({id:curG.id,kind:base===GAUGE_URL?'ok':'demo'}))}catch(e){}
  location.href=base+'#cfg='+code}
+/* the gauge page sends us back with history.back() on success (page comes from memory, so no internet needed) */
+addEventListener('pageshow',()=>{['gvSend','gvTry'].forEach(i=>{if($(i))$(i).disabled=false});
+ let f=null;try{f=JSON.parse(sessionStorage.getItem('sg_sending')||'null');sessionStorage.removeItem('sg_sending')}catch(e){}
+ if(f&&!/&sent=/.test(location.hash))setTimeout(()=>toast(SENT_MSG[f.kind]||SENT_MSG.ok,5000),300)});
 function renderThemesG(){const lic=licOf(curG);$('gvThemes').innerHTML=THEMES.map(([id,n,ac,bg])=>{const locked=!FREE_THEMES.includes(id)&&!lic;return`<button class="tht ${draft.theme===id?'on':''} ${locked?'locked':''}" data-th="${id}" style="background:${bg}" aria-label="ธีม ${n}${locked?' (ต้องเป็น Pro)':''}">${locked?'<span class="lk plan pro">PRO</span>':''}<span class="nm"><i style="background:${ac}"></i>${n}</span></button>`}).join('');
  $('gvThemes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const id=b.dataset.th;if(!FREE_THEMES.includes(id)&&!licOf(curG)){toast('ธีมนี้ต้องเป็น Pro · รับรหัส Pro ของเกจนี้ก่อน');return}draft.theme=id;renderThemesG();$('gvBundle').value=bundle()}}
 async function issue(){const b=$('gvIssue');b.disabled=true;const{data,error}=await sb.rpc('issue_test_license',{gid:curG.id});b.disabled=false;

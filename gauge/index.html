@@ -141,7 +141,11 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;color:var(--mut)}
 .seg button.on{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -2px rgba(0,0,0,.3)}
 input[type=range]{width:100%;accent-color:var(--ac);height:28px}
-.hand{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}.hand.on{display:grid}.hand .card{width:min(440px,100%);background:var(--base)}
+.hand{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:#070a08;padding:16px}.hand.on{display:grid}
+.hand .card{width:min(360px,100%);background:#0f1511;text-align:center;padding:28px 22px}.hand h2{font-size:20px;color:#eef3ea;margin:14px 0 4px}
+body.handing>*:not(.hand):not(.toast){visibility:hidden}
+.hspin{width:54px;height:54px;margin:0 auto;border-radius:50%;border:5px solid rgba(124,255,46,.2);border-top-color:#7cff2e;animation:hsp 0.9s linear infinite}@keyframes hsp{to{transform:rotate(360deg)}}
+.hok{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font:800 34px sans-serif;background:#7cff2e;color:#071003;animation:hpop .35s ease-out}.hok.bad{background:#ff4d4d;color:#fff}@keyframes hpop{from{transform:scale(.4);opacity:0}}
 .hsteps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hsteps li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--soft)}
 .hsteps li span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line)}
@@ -558,18 +562,24 @@ async function importBundle(t){let o;try{o=parseBundle(t)}catch(e){toast(e.messa
 /* one-tap hand-off: the account page opens http://<gauge>/#cfg=SGCFG1… — apply + send automatically */
 const onGaugeHost=()=>location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
 function waitWS(ms){return new Promise(res=>{const t0=Date.now(),iv=setInterval(()=>{if(WS&&WS.readyState===1){clearInterval(iv);res(true)}else if(Date.now()-t0>ms){clearInterval(iv);res(false)}},250)})}
-async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.add('on');
- const paint=(rows,final)=>{B.innerHTML=`<h2 style="font-size:18px;color:var(--ink);margin:0 0 12px">${final?esc(final.title):'กำลังส่งการตั้งค่าเข้าเกจ…'}</h2><ul class="hsteps">${rows.map(r=>`<li class="${r.ok===true?'ok':r.ok===false?'bad':'run'}"><span>${r.ok===true?'✓':r.ok===false?'!':'…'}</span><div><b>${esc(r.label)}</b>${r.note?`<small>${esc(r.note)}</small>`:''}</div></li>`).join('')}</ul>
-  ${final?`<p class="note" style="margin:10px 0 14px">${esc(final.note)}</p><div class="row"><button class="btn pri" id="hLive">ดูเกจสด</button><a class="btn" href="${ACCOUNT_URL}${o?'#g='+o.id:''}">กลับเว็บบัญชี</a></div>`:''}`;
-  if(final)$('hLive').onclick=()=>{H.classList.remove('on');go('live')}};
- const rows=[];try{o=parseBundle(code);rows.push({label:'อ่านการตั้งค่าจากบัญชี',ok:true,note:(o.name||o.id)+' · '+o.id})}catch(e){rows.push({label:'อ่านการตั้งค่าจากบัญชี',ok:false,note:e.message});paint(rows,{title:'ส่งไม่สำเร็จ',note:'ลองกด “ส่งเข้าเกจ” จากเว็บบัญชีอีกครั้ง'});return}
- applyLocal(o);rows.push({label:'ตั้งค่าในหน้านี้ (ธีม ค่าเตือน รุ่นรถ)',ok:true});
- if(!onGaugeHost()){paint(rows,{title:'ทดลองสำเร็จ',note:'หน้านี้เป็นตัวอย่าง ไม่ได้ต่อเกจจริง · ตอนใช้จริง ต่อ WiFi SMART-GAUGE ก่อนกด “ส่งเข้าเกจ” แล้วการตั้งค่าจะเข้าเกจทันที'});return}
- rows.push({label:'เชื่อมต่อเกจ',ok:null});paint(rows);const ok=await waitWS(12000);rows[rows.length-1]={label:'เชื่อมต่อเกจ',ok,note:ok?'':'หาเกจไม่เจอ · มือถือต่อ WiFi SMART-GAUGE อยู่ไหม'};
- if(!ok){paint(rows,{title:'ส่งไม่สำเร็จ',note:'ต่อ WiFi ของเกจ แล้วกด “ส่งเข้าเกจ” อีกครั้ง'});return}
- await fetchInfo();if(GI&&GI.id&&GI.id!==o.id){rows.push({label:'ตรวจรหัสเกจ',ok:false,note:'การตั้งค่านี้เป็นของ '+o.id+' แต่ต่ออยู่กับ '+GI.id});paint(rows,{title:'เกจไม่ตรงกัน',note:'เลือกเกจให้ถูกในเว็บบัญชี แล้วส่งใหม่'});return}
- const res=await sendToGauge(o,s=>{paint([...rows,{label:'กำลังส่ง'+s,ok:null}])});rows.push(...res);
- paint(rows,res.every(x=>x.ok)?{title:'ส่งเข้าเกจเรียบร้อย ✓',note:'เกจจำค่าไว้แล้ว ปิดมือถือแล้วออกไปขี่ได้เลย'}:{title:'ส่งได้บางส่วน',note:'ดูรายการที่มีเครื่องหมาย ! แล้วลองส่งใหม่'})}
+/* silent receiver: one small card over a blank screen; success → straight back to the account page */
+async function handoff(code){let o;const H=$('hand'),B=$('handIn');H.classList.add('on');document.body.classList.add('handing');
+ const back=status=>{const fromAcc=document.referrer&&document.referrer.startsWith(ACCOUNT_URL);
+  if(fromAcc&&history.length>1&&status!=='part')history.back(); /* reuses the account page in memory: works with no internet */
+  else location.href=ACCOUNT_URL+(o?'#g='+o.id+'&sent='+status:'')};
+ const busy=t=>{B.innerHTML=`<div class="hspin"></div><h2>${esc(t)}</h2><p class="note">อย่าเพิ่งปิดหน้านี้</p>`};
+ const done=(t,sub,status)=>{B.innerHTML=`<div class="hok">✓</div><h2>${esc(t)}</h2><p class="note">${esc(sub)}</p>`;setTimeout(()=>back(status),1400)};
+ const fail=(t,sub)=>{B.innerHTML=`<div class="hok bad">!</div><h2>${esc(t)}</h2><p class="note">${esc(sub)}</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" id="hRetry">ลองอีกครั้ง</button><button class="btn" id="hBack">กลับหน้าบัญชี</button></div>`;
+  $('hRetry').onclick=()=>handoff(code);$('hBack').onclick=()=>back('part')};
+ busy('กำลังส่งเข้าเกจ…');
+ try{o=parseBundle(code)}catch(e){fail('อ่านการตั้งค่าไม่ได้',e.message);return}
+ applyLocal(o);
+ if(!onGaugeHost()){await new Promise(r=>setTimeout(r,700));done('ส่งแล้ว (ทดลอง)','หน้าตัวอย่าง · ไม่ได้ต่อเกจจริง','demo');return}
+ const ok=await waitWS(12000);if(!ok){fail('หาเกจไม่เจอ','ต่อ WiFi SMART-GAUGE แล้วกดลองอีกครั้ง');return}
+ await fetchInfo();if(GI&&GI.id&&GI.id!==o.id){fail('เกจไม่ตรงกัน','การตั้งค่านี้เป็นของ '+o.id+' แต่ต่ออยู่กับ '+GI.id);return}
+ const res=await sendToGauge(o,s=>busy('กำลังส่ง'+s+'…'));const bad=res.filter(x=>!x.ok);
+ if(!bad.length)done('ส่งแล้ว','เกจจำค่าไว้แล้ว · กำลังกลับหน้าบัญชี','ok');
+ else fail('ส่งได้บางส่วน',bad.map(x=>x.label+(x.note?' — '+x.note:'')).join(' · '))}
 function renderTo(canvas,src,fit,dimRGBA){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height,s=fit==='cover'?Math.max(W/im.width,H/im.height):Math.min(W/im.width,H/im.height),w=im.width*s,h=im.height*s;
  x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dimRGBA){x.fillStyle=dimRGBA;x.fillRect(0,0,W,H)}res()};im.onerror=rej;im.src=src})}
 async function pushTheme(quiet){const t=curTheme(),k=tw(t);if(isProTheme(t)&&!isPro()){if(!quiet)toast('ธีมนี้ใช้ได้ใน Pro · ธีมฟรี: นีออนรังผึ้ง คาร์บอนแข่ง กระดาษแผนที่');return false}
