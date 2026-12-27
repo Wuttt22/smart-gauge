@@ -89,7 +89,6 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .ord{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 #devOut{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.lab{background:#fff;color:#111;border-radius:12px;padding:8px;text-align:center}.lab svg{width:100%;height:auto;display:block}.lab b,.lab span{display:block;font:700 14px ui-monospace,monospace}
 .aiq{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px 12px;font:16px "Noto Sans Thai",sans-serif}
-.qa{display:flex;flex-direction:column;gap:8px;margin:12px 0}.qa:empty{display:none}.qa p{margin:0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.6;max-width:90%;white-space:pre-line;overflow-wrap:anywhere}.qa .me{align-self:flex-end;background:var(--ac);color:#061006;font-weight:600}.qa .bot{align-self:flex-start;background:var(--soft)}.qa .flag{align-self:flex-start;background:rgba(255,77,99,.14);border:1px solid rgba(255,77,99,.5)}
 .testtag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(255,197,61,.14);color:#ffc53d;border:1px solid rgba(255,197,61,.4)}
 .savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:flex-end;margin-top:14px;z-index:5}
 .modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px}.modal.on{display:grid}.modal .card{max-width:440px;width:100%}
@@ -140,7 +139,6 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
     <div class="err" id="addErr" role="alert"></div><button class="btn pri" id="addBtn" style="width:100%">เพิ่มเกจเข้าบัญชี</button></form></div>
   </div>
   <div class="card glass" style="margin-top:14px"><h2>เกจของฉัน</h2><div id="gauges"><div class="empty">กำลังโหลด…</div></div></div>
-  <div class="card glass" style="margin-top:14px" id="aiCard"><h2>ถาม AI เรื่องทริป <span class="plan pro" style="margin-left:auto">PRO</span></h2><div id="aiBody"></div></div>
   <div class="card glass hide" style="margin-top:14px" id="adminCard"><h2>รอตรวจยอดโอน <span id="ordN" style="color:#ffc53d;font-size:14px"></span><span class="testtag" style="margin-left:auto">เจ้าของ</span></h2>
    <p class="note" style="margin:0 0 4px">เช็กยอดในแอปธนาคารก่อนทุกครั้ง อย่าดูแค่สลิป</p><div id="orders"></div>
    <h2 style="margin-top:20px">ตั้งค่ารับเงิน</h2>
@@ -159,7 +157,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
    <div class="err" id="devErr" role="alert"></div><div id="devOut"></div>
    <div class="row hide" id="devTools" style="margin-top:12px"><button class="btn gold" id="devPrint">พิมพ์ QR</button><button class="btn" id="devCsv">คัดลอก CSV</button></div></div>
   <div class="card glass" style="margin-top:14px"><h2>สำรองข้อมูลทริป <span class="plan pro" style="margin-left:auto">PRO</span></h2>
-   <p class="note" style="margin:0 0 10px">ในเว็บของเกจ กด “คัดลอกข้อมูลทั้งหมด” แล้วนำมาวางที่นี่ เพื่อเก็บไว้ในบัญชี เปลี่ยนมือถือก็ไม่หาย</p>
+   <p class="note" style="margin:0 0 10px">ในเว็บของเกจ กด “คัดลอกข้อมูลทั้งหมด” แล้วนำมาวางที่นี่ เพื่อเก็บไว้ในบัญชี เปลี่ยนมือถือก็ไม่หาย · ทริปที่เก็บไว้ใช้ถาม AI ได้ที่เมนู “ถาม AI” ในหน้าเกจ</p>
    <textarea id="bkText" rows="3" placeholder="วางข้อมูลที่คัดลอกจากเว็บของเกจ" style="width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px 12px;font:14px ui-monospace,monospace"></textarea>
    <div class="row" style="margin-top:10px"><button class="btn" id="bkSave">บันทึกขึ้นบัญชี</button></div>
    <div id="backups" style="margin-top:8px"></div></div>
@@ -219,7 +217,7 @@ fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_ANON_KEY}}).the
 let lastUid=null,made=[];
 sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
  if(!user){lastUid=null;made=[];$('devOut').textContent='';$('devTools').classList.add('hide');show('auth');$('authPair').classList.toggle('hide',!getPending());return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(()=>{route();fillPending()})}});
-async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};const a=await sb.rpc('is_admin');admin=!a.error&&a.data===true;$('adminCard').classList.toggle('hide',!admin);await loadShop();renderPlan();loadOwner();await loadGauges();loadBackups();loadAiTrips()}
+async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};const a=await sb.rpc('is_admin');admin=!a.error&&a.data===true;$('adminCard').classList.toggle('hide',!admin);await loadShop();renderPlan();loadOwner();await loadGauges();loadBackups()}
 const SENT_MSG={ok:'✓ ปลดล็อก Pro ในเกจแล้ว · ใช้ได้ถาวรแม้ไม่มีเน็ต',demo:'✓ ปลดล็อก Pro ในเกจจำลองแล้ว · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE แล้วกด “ต่อแล้ว”',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
 function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})(?:&sent=(ok|demo|part))?$/);
  if(m&&m[2]){try{history.replaceState(null,'','#g='+m[1])}catch(e){}setTimeout(()=>toast(SENT_MSG[m[2]],5000),300)}
@@ -307,10 +305,10 @@ function renderGauge(){const g=curG,lic=licOf(g),pro=isPro();
    :`<button class="btn gold big" id="gvIssue">กำลังเตรียมกุญแจ Pro…</button>`}
  </div>
  <div class="card glass" style="margin-top:14px"><h2>ตั้งธีม ค่าเตือน รุ่นรถ ทำที่ไหน?</h2>
-  <p style="margin:0;color:var(--mut);font-size:15px;line-height:1.7">ตั้งใน<b style="color:var(--ink)">หน้าของเกจ</b>ได้เลย: ต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด <b style="color:var(--ink)">192.168.4.1</b> → เมนู “ธีม/ตั้งค่า” → กดส่ง เข้าเกจทันที ไม่ต้องใช้เน็ต</p>
+  <p style="margin:0;color:var(--mut);font-size:15px;line-height:1.7">ตั้งใน<b style="color:var(--ink)">หน้าของเกจ</b>ได้เลย: ต่อ WiFi <b style="color:var(--ink)">SMART-GAUGE</b> แล้วเปิด <b style="color:var(--ink)">192.168.4.1</b> → เมนู “ตั้งค่า” → กดส่ง เข้าเกจทันที ไม่ต้องใช้เน็ต</p>
   <a class="btn" href="${GAUGE_PREVIEW}#set" style="width:100%;margin-top:12px">ยังไม่มีเกจ? เปิดหน้าเกจกับเกจจำลอง</a></div>
  ${lic?`<details class="card glass" style="margin-top:14px"><summary class="note" style="cursor:pointer;margin:0">ใส่รหัส Pro เอง (สำรอง)</summary>
-  <p class="note">ออกเมื่อ ${new Date(lic.issued_at).toLocaleString('th-TH')} · ใส่ได้ที่หน้าเกจ เมนู “ธีม/ตั้งค่า”</p><div class="code">${esc(lic.code)}</div>
+  <p class="note">ออกเมื่อ ${new Date(lic.issued_at).toLocaleString('th-TH')} · ใส่ได้ที่หน้าเกจ เมนู “ตั้งค่า”</p><div class="code">${esc(lic.code)}</div>
   <div class="row" style="margin-top:10px"><button class="btn" id="gvCopy">คัดลอกรหัส</button><button class="btn ghost" id="gvIssue">ออกรหัสใหม่</button></div></details>`:''}`;
  if($('gvBuy'))$('gvBuy').onclick=buy;
  if($('gvIssue'))$('gvIssue').onclick=()=>issue();
@@ -359,43 +357,14 @@ $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const id=$(
 $('devCsv').onclick=()=>copy('id,code,url\n'+made.map(d=>[d.id,d.code,PAIR_URL+d.id+'.'+d.code].join(',')).join('\n'),'คัดลอก CSV แล้ว เก็บไว้ในที่ปลอดภัย');
 $('devPrint').onclick=()=>{const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์');return}w.document.write(`<!doctype html><meta charset="utf-8"><title>Smart Gauge QR</title><style>body{font-family:sans-serif;margin:8mm;display:flex;flex-wrap:wrap;gap:4mm}.lab{width:40mm;text-align:center;border:1px dashed #999;padding:2mm;break-inside:avoid}.lab svg{width:36mm;height:36mm;display:block;margin:auto}.lab b,.lab span{display:block;font:700 11pt monospace}</style>${made.map(labelHtml).join('')}`);w.document.close();w.focus();w.print()};
 
-/* ---------- ask AI about a trip (Pro) · plan, quota and API key are all checked on the server ---------- */
+/* ---------- owner: set someone's plan by email ---------- */
 $('adminForm').addEventListener('submit',async e=>{e.preventDefault();const p=e.submitter&&e.submitter.dataset.p,target_email=$('admEmail').value.trim();if(!p||!target_email)return;$('admErr').textContent='';e.submitter.disabled=true;
  const{error}=await sb.rpc('admin_set_plan',{p,target_email});e.submitter.disabled=false;if(error){$('admErr').textContent=/user not found/.test(error.message)?'ไม่พบบัญชีอีเมลนี้':/admin only/.test(error.message)?'บัญชีนี้ไม่ใช่เจ้าของ':'ตั้งแพลนไม่สำเร็จ: '+error.message;return}
  toast(target_email+' เป็น '+(p==='pro'?'Pro':'Free')+' แล้ว');if(user.email&&target_email.toLowerCase()===user.email.toLowerCase())loadAll()});
-const AI_NUM=['dist','dur','max','avg','kml'],AI_AL={rpm:8800,temp:105,bat:12};let aiTrips=[],aiAl=AI_AL,aiSrc='';
-const goodTrips=a=>(Array.isArray(a)?a:[]).filter(t=>t&&typeof t.dist==='number'&&!isNaN(new Date(t.date))).slice(0,50);
-async function loadAiTrips(){aiTrips=[];aiAl=AI_AL;aiSrc='';if(isPro()||admin){const{data}=await sb.from('backups').select('data').order('created_at',{ascending:false}).limit(1).maybeSingle();
-  if(data&&data.data){aiTrips=goodTrips(data.data.trips);aiAl={...AI_AL,...((data.data.settings||{}).al||{})};aiSrc='ข้อมูลสำรองล่าสุด'}
-  if(!aiTrips.length)try{aiTrips=goodTrips(JSON.parse(localStorage.getItem('sg_trips')||'[]'));aiAl={...AI_AL,...((JSON.parse(localStorage.getItem('sg_settings')||'{}')).al||{})};aiSrc='เกจจำลองในเบราว์เซอร์นี้'}catch(e){aiTrips=[]}}
- renderAi()}
-function renderAi(){const B=$('aiBody');
- if(!isPro()&&!admin){B.innerHTML='<p class="note" style="margin:0">พิมพ์ถามเรื่องทริปเป็นภาษาไทยได้อิสระ ใช้ได้ใน Pro · ปุ่มคำถามสำเร็จรูปในหน้าทริปของเกจใช้ฟรี</p>';return}
- if(!aiTrips.length){B.innerHTML=`<p class="note" style="margin:0">ยังไม่มีทริปให้ถาม · วางข้อมูลจากเกจในช่อง “สำรองข้อมูลทริป” ด้านล่างก่อน หรือดึงทริปใน <a href="${GAUGE_PREVIEW}#trips" style="color:var(--ac)">เกจจำลอง</a> แล้วกลับมาหน้านี้</p>`;return}
- B.innerHTML=`<label class="f">เลือกทริป (จาก${esc(aiSrc)})<select id="aiTrip" class="aiq">${aiTrips.map((t,i)=>`<option value="${i}">${esc(new Date(t.date).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))} · ${(t.dist/1000).toFixed(1)} กม.</option>`).join('')}</select></label>
- <div class="qa" id="aiLog" aria-live="polite"></div>
- <form id="aiForm"><textarea id="aiQ" class="aiq" rows="2" maxlength="300" placeholder="เช่น ทริปนี้เครื่องร้อนเพราะอะไรได้บ้าง" aria-label="คำถาม"></textarea>
- <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.6;color:var(--mut)"><input type="checkbox" id="aiOk" style="flex:none;width:20px;height:20px;margin-top:2px"><span>ยินยอมส่งคำถามและตัวเลขสรุปของทริปนี้ให้ Google Gemini ประมวลผล (ไม่ส่งพิกัด GPS และอีเมล) Google อาจนำข้อมูลนี้ไปปรับปรุงบริการของ Google อย่าพิมพ์ข้อมูลส่วนตัว</span></label>
- <button class="btn gold" id="aiSend">ถาม AI</button> <span class="note" id="aiLeft"></span></form><p class="note">AI อาจตอบผิดได้ ใช้ประกอบเท่านั้น ถ้ารถมีอาการให้ช่างตรวจ · ใช้ตอนจอดรถ</p>`;
- let ok=false;try{ok=localStorage.getItem('sg_ai_ok')==='1'}catch(e){}$('aiOk').checked=ok;
- $('aiOk').onchange=e=>{try{localStorage.setItem('sg_ai_ok',e.target.checked?'1':'0')}catch(_){}};
- $('aiTrip').onchange=()=>{$('aiLog').textContent=''};$('aiForm').onsubmit=askAi}
-const AI_ERR={login:'หมดเวลาเข้าสู่ระบบ ออกแล้วเข้าใหม่อีกครั้ง',not_pro:'บัญชีนี้ยังไม่เป็น Pro',quota:'วันนี้ถามครบ 10 คำถามแล้ว พรุ่งนี้ถามต่อได้',busy:'วันนี้มีคนใช้ AI เต็มโควตารวมแล้ว ลองใหม่พรุ่งนี้',ai_failed:'AI ตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง'};
-const aiAdd=(c,x)=>{const p=document.createElement('p');p.className=c;p.textContent=x;$('aiLog').appendChild(p);return p};
-async function askAi(e){e.preventDefault();const q=$('aiQ').value.trim();if(!q){toast('พิมพ์คำถามก่อน');return}if(!$('aiOk').checked){toast('ติ๊กยินยอมก่อนส่งข้อมูลให้ AI');return}
- const t=aiTrips[+$('aiTrip').value],trip={st:t.st||null};for(const k of AI_NUM)trip[k]=t[k]; /* no route points, no GPS */
- const btn=$('aiSend');btn.disabled=$('aiTrip').disabled=true;aiAdd('me',q);const wait=aiAdd('bot','AI กำลังคิด…');
- try{const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('login');
-  const r=await fetch(SUPABASE_URL+'/functions/v1/ask-trip',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({q,trip,al:{rpm:aiAl.rpm,temp:aiAl.temp,bat:aiAl.bat}})});
-  const d=await r.json().catch(()=>({}));if(!r.ok||!d.answer)throw new Error(d.error||(r.status===404?'off':r.status===401?'login':'ai_failed'));
-  wait.remove();if((d.findings||[]).length)aiAdd('flag','ระบบตรวจพบ: '+d.findings.join(' · '));aiAdd('bot',d.answer);$('aiQ').value='';if(typeof d.left==='number')$('aiLeft').textContent='วันนี้เหลือ '+d.left+' คำถาม'}
- catch(err){wait.textContent=err.message==='off'?'ระบบ AI ยังไม่เปิดใช้งาน':AI_ERR[err.message]||'ส่งคำถามไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่'}
- finally{btn.disabled=$('aiTrip').disabled=false}}
-
 async function loadBackups(){const{data,error}=await sb.from('backups').select('id,created_at,size').order('created_at',{ascending:false}).limit(20);
  $('backups').innerHTML=error?'':data.length?data.map(b=>`<div class="li"><span style="flex:1">${new Date(b.created_at).toLocaleString('th-TH')}</span><span style="color:var(--mut)">${Math.round((b.size||0)/1024)} KB</span><button class="btn" data-dl="${b.id}" style="min-height:36px">คัดลอก</button></div>`).join(''):'<div class="empty">ยังไม่มีข้อมูลสำรอง</div>'}
 $('bkSave').onclick=async()=>{if(!isPro()){toast('สำรองข้อมูลขึ้นบัญชีใช้ได้ใน Pro');return}const t=$('bkText').value.trim();let data;try{data=JSON.parse(t)}catch(_){toast('ข้อมูลไม่ถูกต้อง วางข้อมูลที่คัดลอกจากเว็บของเกจ');return}
- if(t.length>2e6){toast('ข้อมูลใหญ่เกิน 2 MB');return}const{error}=await sb.from('backups').insert({owner:user.id,data,size:t.length});if(error)toast('บันทึกไม่สำเร็จ: '+error.message);else{$('bkText').value='';toast('สำรองข้อมูลแล้ว');loadBackups();loadAiTrips()}};
+ if(t.length>2e6){toast('ข้อมูลใหญ่เกิน 2 MB');return}const{error}=await sb.from('backups').insert({owner:user.id,data,size:t.length});if(error)toast('บันทึกไม่สำเร็จ: '+error.message);else{$('bkText').value='';toast('สำรองข้อมูลแล้ว');loadBackups()}};
 $('backups').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;const{data,error}=await sb.from('backups').select('data').eq('id',b.dataset.dl).single();if(error)return toast('โหลดไม่สำเร็จ');try{await navigator.clipboard.writeText(JSON.stringify(data.data));toast('คัดลอกข้อมูลสำรองแล้ว')}catch(_){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}});
 }
 }

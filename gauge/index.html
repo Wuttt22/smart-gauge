@@ -39,7 +39,7 @@ html[data-skin=light] .logo b{text-shadow:none}
 main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:1180px;width:100%;margin:0 auto}
 .view{display:none;animation:fade .35s ease both}.view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:24px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
+.tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px;border-radius:24px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;border:0;background:none;color:var(--mut);font-size:11.5px;border-radius:18px}
 .tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--onAc);background:var(--ac);box-shadow:0 8px 20px -8px var(--ac)}
@@ -116,6 +116,8 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .tag{font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
 .strow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.strow:last-child{border:0}.strow span{color:var(--mut)}.strow b{white-space:nowrap}.strow.bad b{color:var(--red)}
 .qa{display:flex;flex-direction:column;gap:8px}.qa p{margin:0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.6;max-width:90%;white-space:pre-line}.qa .me{align-self:flex-end;background:var(--ac);color:var(--onAc);font-weight:600}.qa .bot{align-self:flex-start;background:var(--soft)}
+.hide2{display:none!important}.qa .flag{align-self:flex-start;background:color-mix(in srgb,var(--red) 14%,transparent);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}.qa p{overflow-wrap:anywhere}
+#aiQ{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:inherit;font:16px "Noto Sans Thai",sans-serif;resize:vertical}.aiok{display:flex;gap:10px;align-items:flex-start;margin:10px 0 14px;font-size:14px;line-height:1.6;color:var(--mut)}.aiok input{flex:none;width:20px;height:20px;margin:2px 0 0}
 .qbtns{display:flex;flex-wrap:wrap;gap:8px}.qa:not(:empty)+.qbtns{margin-top:12px}
 .stchk{display:flex;gap:10px;padding:8px 0;font-size:15px;line-height:1.5}.stchk i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--ac)}.stchk.bad i{background:var(--red)}
 .tag.now{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.tag.old{background:color-mix(in srgb,var(--cy) 18%,transparent);color:var(--cy)}
@@ -180,7 +182,8 @@ body.handing>*:not(.hand):not(.toast){visibility:hidden}
   <button class="tab" data-v="trips"><svg viewBox="0 0 24 24"><path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/><path d="M8 5h8M8 9h5"/></svg>ทริป</button>
   <button class="tab" data-v="fuel"><svg viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12M7 8h6"/><path d="M15 10h2a2 2 0 0 1 2 2v4a1 1 0 0 0 2 0V8l-3-3"/></svg>น้ำมัน</button>
   <button class="tab" data-v="dtc"><svg viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.5"/></svg>รหัสเสีย</button>
-  <button class="tab" data-v="set"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>ธีม/ตั้งค่า</button>
+  <button class="tab" data-v="ai"><svg viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>ถาม AI</button>
+  <button class="tab" data-v="set"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>ตั้งค่า</button>
  </nav>
 
  <main>
@@ -264,6 +267,23 @@ body.handing>*:not(.hand):not(.toast){visibility:hidden}
   </section>
 
   <!-- ===== THEME / SETTINGS ===== -->
+  <section class="view" id="v-ai">
+   <h1>ถามเรื่องทริป</h1>
+   <p class="sub">เลือกทริปแล้วกดคำถามได้ฟรี หรือพิมพ์ถาม AI เองได้ใน Pro · ใช้ตอนจอดรถ</p>
+   <div class="card glass">
+    <div id="aiNone" class="empty hide2"><b>ยังไม่มีทริปให้ถาม</b><p>ดึงทริปจากเกจมาก่อน แล้วกลับมาที่เมนูนี้</p><button class="btn pri" id="aiPull">ไปหน้าทริป</button></div>
+    <div id="aiHas"><label class="lbl" for="aiTrip" style="display:block;margin-bottom:6px">เลือกทริป</label><select id="aiTrip"></select>
+     <div class="qa" id="aiLog" aria-live="polite" style="margin:14px 0 0"></div>
+     <div class="qbtns" id="aiQs" style="margin-top:14px"></div><p class="note">ปุ่มด้านบนตอบจากตัวเลขในทริป ไม่ใช้ AI และไม่ต้องใช้เน็ต</p></div>
+   </div>
+   <div class="card glass" style="margin-top:14px"><h2>พิมพ์ถาม AI <em class="pro" style="margin:0">PRO</em></h2>
+    <div id="aiGate"></div>
+    <form id="aiForm" class="hide2"><textarea id="aiQ" rows="2" maxlength="300" placeholder="เช่น ทริปนี้เครื่องร้อนเพราะอะไรได้บ้าง" aria-label="คำถาม"></textarea>
+     <label class="aiok"><input type="checkbox" id="aiOk"><span>ยินยอมส่งคำถามและตัวเลขสรุปของทริปนี้ให้ Google Gemini ประมวลผล (ไม่ส่งพิกัด GPS และอีเมล) Google อาจนำข้อมูลนี้ไปปรับปรุงบริการของ Google อย่าพิมพ์ข้อมูลส่วนตัว</span></label>
+     <div class="row"><button class="btn pri" id="aiSend">ถาม AI</button><span class="note" id="aiLeft" style="margin:0"></span></div>
+     <p class="note">AI อาจตอบผิดได้ ใช้ประกอบเท่านั้น ถ้ารถมีอาการให้ช่างตรวจ</p></form></div>
+  </section>
+
   <section class="view" id="v-set">
    <h1>ธีมและตั้งค่า</h1>
    <p class="sub">ตั้งค่าตอนต่อเกจ แล้วกด “ส่งเข้าเกจ” เกจจะจำไว้ใช้ตอนขี่ ไม่ต้องเปิดมือถือ</p>
@@ -394,7 +414,7 @@ let view='live';
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 function go(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
- if(v==='map'){requestAnimationFrame(sizeMap);updMapStats()}if(v==='trips')renderTrips();if(v==='fuel')renderFuel();if(v==='dtc')renderDtc();window.scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch(e){}}
+ if(v==='map'){requestAnimationFrame(sizeMap);updMapStats()}if(v==='trips')renderTrips();if(v==='fuel')renderFuel();if(v==='dtc')renderDtc();if(v==='ai')openAi();window.scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch(e){}}
 
 /* ---------- live data (only from the gauge) ---------- */
 const L={rpm:null,spd:null,tps:null,temp:null,afr:null,bat:null,inj:null,kml:null,odo:null,gear:null,lat:null,lon:null,sats:null,fix:0};
@@ -496,7 +516,7 @@ const NO_ST='ทริปนี้ไม่มีข้อมูลจากเ�
 const prevTrip=t=>LS.get('trips',[]).filter(x=>x.id!==t.id&&x.bike===t.bike&&new Date(x.date)<new Date(t.date)).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
 const lines=a=>a.filter(Boolean).join('\n');
 const ASK=[
- ['มีค่าไหนผิดปกติบ้าง',t=>{const st=t.st,known=st&&['ectMax','batMin','rpmMax'].some(k=>k in st);if(!known)return NO_ST;const b=tripIssues(st);if(!b.length)return'ไม่พบค่าที่เกินค่าเตือนที่ตั้งไว้ ดูว่าเช็กค่าไหนบ้างได้ที่หัวข้อ “เทียบกับค่าเตือน” ด้านล่าง';
+ ['มีค่าไหนผิดปกติบ้าง',t=>{const st=t.st,known=st&&['ectMax','batMin','rpmMax'].some(k=>k in st);if(!known)return NO_ST;const b=tripIssues(st);if(!b.length)return'ไม่พบค่าที่เกินค่าเตือนที่ตั้งไว้ (เช็กเฉพาะ: '+[['ectMax','ความร้อน'],['batMin','แบต'],['rpmMax','รอบเครื่อง']].filter(c=>c[0] in st).map(c=>c[1]).join(' · ')+')';
   const tip={temp:'ถ้าความร้อนขึ้นสูงอีก ให้จอดพักเครื่อง แล้วเช็กระบบระบายความร้อน (รถหม้อน้ำ ดูระดับน้ำตอนเครื่องเย็นเท่านั้น)',bat:'ถ้าแบตต่ำบ่อยหรือสตาร์ทยาก ให้ร้านวัดแบตและไฟชาร์จ',rpm:'ถ้าไม่ได้ตั้งใจลากรอบ ลองเปลี่ยนเกียร์เร็วขึ้นหรือผ่อนคันเร่ง'};
   return`พบ ${b.length} ค่า\n`+b.map(x=>'• '+x[1]+'\n  '+tip[x[0]]).join('\n')}],
  ['สรุปทริปนี้',t=>lines([`วิ่ง ${(t.dist/1000).toFixed(1)} กม. ใช้เวลา ${fmtSec(t.dur)}`,`ความเร็วเฉลี่ย ${Math.round(t.avg)} สูงสุด ${Math.round(t.max)} กม./ชม.`,t.kml>0&&`อัตราสิ้นเปลือง ${t.kml.toFixed(1)} กม./ลิตร ใช้น้ำมันประมาณ ${(t.dist/1000/t.kml).toFixed(2)} ลิตร`,t.st&&tripIssues(t.st).length&&`มี ${tripIssues(t.st).length} ค่าที่เกินค่าเตือน`])],
@@ -647,6 +667,43 @@ $('logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
 async function unlock(){let code=$('gcCode').value.replace(/\s+/g,'');if(/^test-/i.test(code))code=code.toUpperCase();/* รหัสจริงมีลายเซ็น ห้ามแปลงตัวพิมพ์ */if(code.length<12){toast('รหัสสั้นเกินไป ตรวจสอบอีกครั้ง');return}
  $('gcUnlock').disabled=true;try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code})});if(r&&r.ok){toast('ปลดล็อก Pro แล้ว ใช้ได้ตลอดแม้ไม่มีเน็ต');fetchInfo()}else toast((r&&r.error)||'รหัสไม่ถูกต้อง หรือไม่ใช่ของเกจเครื่องนี้')}catch(e){toast('ติดต่อเกจไม่ได้: '+e.message)}finally{if($('gcUnlock'))$('gcUnlock').disabled=false}}
 
+/* ---------- ask menu: free questions run here; typed questions go to the server, which checks login, plan and quota ---------- */
+const SB_URL='https://ghxisollhetmigifhnuh.supabase.co',SB_KEY='sb_publishable__EN-Pskrd87MTj_JYNwj9w_daV8XLfp';/* publishable key, safe in a web page */
+let sb=null,aiTrips=[],aiSaved=[];
+const AI_ERR={login:'หมดเวลาเข้าสู่ระบบ เข้าใหม่ที่หน้าบัญชี',not_pro:'บัญชีนี้ยังไม่เป็น Pro',quota:'วันนี้ถามครบ 10 คำถามแล้ว พรุ่งนี้ถามต่อได้',busy:'วันนี้มีคนใช้ AI เต็มโควตารวมแล้ว ลองใหม่พรุ่งนี้',ai_failed:'AI ตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง'};
+const aiAdd=(c,x)=>{const p=document.createElement('p');p.className=c;p.textContent=x;$('aiLog').appendChild(p);while($('aiLog').children.length>30)$('aiLog').firstChild.remove();return p};
+/* same Supabase login as the account page (same site, same storage); loaded only when this menu is opened */
+function loadSb(){return sb?Promise.resolve(sb):new Promise((ok,no)=>{const s=document.createElement('script');s.src='supabase-2.49.4.js';s.onload=()=>ok(sb=sb||window.supabase.createClient(SB_URL,SB_KEY));s.onerror=()=>{s.remove();no(new Error('offline'))};document.head.appendChild(s)})}
+function fillAiTrips(){const mine=LS.get('trips',[]).map(t=>({t,al:S.al})),have=new Set(mine.map(x=>String(x.t.id)));aiTrips=[...mine,...aiSaved.filter(x=>!have.has(String(x.t.id)))].sort((a,b)=>new Date(b.t.date)-new Date(a.t.date)).slice(0,100);
+ const cur=$('aiTrip').value;$('aiTrip').innerHTML=aiTrips.map(({t})=>`<option value="${esc(t.id)}">${esc(fmtDate(t.date))} · ${(t.dist/1000).toFixed(1)} กม.${tripIssues(t.st).length?' · มีค่าเกินเตือน':''}</option>`).join('');
+ if(aiTrips.some(x=>String(x.t.id)===cur))$('aiTrip').value=cur;$('aiNone').classList.toggle('hide2',aiTrips.length>0);$('aiHas').classList.toggle('hide2',!aiTrips.length)}
+const aiPick=()=>aiTrips.find(x=>String(x.t.id)===$('aiTrip').value);
+function aiGate(html){$('aiGate').innerHTML=html;$('aiForm').classList.toggle('hide2',!!html)}
+const gateMsg=(t,b)=>`<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:var(--mut)">${t}</p>${b?`<a class="btn pri" href="${ACCOUNT_URL}" style="text-decoration:none">${b}</a>`:''}`;
+let aiRun=0;
+async function openAi(){fillAiTrips();const run=++aiRun;
+ if(onGaugeHost()){aiGate(gateMsg('พิมพ์ถาม AI ต้องใช้เน็ต แต่ตอนนี้มือถือต่อ WiFi ของเกจอยู่ · ไปที่เมนูตั้งค่า กด “คัดลอกข้อมูลทั้งหมด” แล้วสลับไปใช้เน็ต วางที่ “สำรองข้อมูลทริป” ในหน้าบัญชี จากนั้นกด “เปิดหน้าเกจ” แล้วเข้าเมนูนี้อีกครั้ง'));return}
+ if(!sb||$('aiForm').classList.contains('hide2'))aiGate(gateMsg('กำลังเช็กบัญชี…'));
+ try{const c=await loadSb(),{data:{session}}=await c.auth.getSession();if(run!==aiRun)return;
+  if(!session){aiSaved=[];fillAiTrips();aiGate(gateMsg('เข้าสู่ระบบด้วยบัญชี Pro ก่อน แล้วกลับมาที่เมนูนี้','เข้าสู่ระบบ'));return}
+  const[p,a,b]=await Promise.all([c.from('profiles').select('plan').eq('id',session.user.id).maybeSingle(),c.rpc('is_admin'),c.from('backups').select('data').order('created_at',{ascending:false}).limit(1).maybeSingle()]);if(run!==aiRun)return;
+  if(p.error)throw p.error;
+  const d=b.data&&b.data.data,al={...S.al,...(d&&d.settings&&d.settings.al||{})};aiSaved=(d&&Array.isArray(d.trips)?d.trips:[]).filter(t=>t&&t.id!=null&&typeof t.dist==='number'&&!isNaN(new Date(t.date))).slice(0,100).map(t=>({al,t:{id:String(t.id),date:t.date,dist:t.dist,dur:+t.dur||0,max:+t.max||0,avg:+t.avg||0,kml:+t.kml||0,bike:String(t.bike||''),st:cleanSt(t.st)}}));fillAiTrips();
+  if(!(p.data&&p.data.plan==='pro')&&a.data!==true){aiGate(gateMsg('พิมพ์ถามเรื่องทริปเป็นภาษาไทยได้อิสระ วันละ 10 คำถาม ใช้ได้ใน Pro','ดู Pro ที่หน้าบัญชี'));return}
+  aiGate('');$('aiOk').checked=LS.get('ai_ok',0)==1}
+ catch(e){if(run===aiRun)aiGate(gateMsg('เชื่อมต่อไม่ได้ เช็กอินเทอร์เน็ต แล้วกดเมนูถาม AI อีกครั้ง'))}}
+$('aiQs').innerHTML=ASK.map((q,i)=>`<button class="btn" type="button" data-q="${i}">${q[0]}</button>`).join('');
+$('aiQs').addEventListener('click',e=>{const b=e.target.closest('[data-q]'),x=aiPick();if(!b||!x)return;const[q,f]=ASK[+b.dataset.q];aiAdd('me',q);aiAdd('bot',f(x.t)).scrollIntoView({block:'nearest'})});
+$('aiTrip').onchange=()=>{$('aiLog').textContent=''};$('aiPull').onclick=()=>go('trips');$('aiOk').onchange=e=>LS.set('ai_ok',e.target.checked?1:0);
+$('aiForm').onsubmit=async e=>{e.preventDefault();const q=$('aiQ').value.trim(),x=aiPick();if(!x){toast('ยังไม่มีทริปให้ถาม');return}if(!q){toast('พิมพ์คำถามก่อน');return}if(!$('aiOk').checked){toast('ติ๊กยินยอมก่อนส่งข้อมูลให้ AI');return}
+ const trip={st:x.t.st||null};for(const k of['dist','dur','max','avg','kml'])trip[k]=x.t[k]; /* no route points, no GPS */
+ const lock=v=>{$('aiSend').disabled=$('aiTrip').disabled=v};lock(true);aiAdd('me',q);const wait=aiAdd('bot','AI กำลังคิด…');wait.scrollIntoView({block:'center'});
+ try{const{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('login');
+  const r=await fetch(SB_URL+'/functions/v1/ask-trip',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({q,trip,al:{rpm:x.al.rpm,temp:x.al.temp,bat:x.al.bat}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.answer)throw new Error(d.error||(r.status===401?'login':'ai_failed'));
+  wait.remove();if((d.findings||[]).length)aiAdd('flag','ระบบตรวจพบ: '+d.findings.join(' · '));aiAdd('bot',d.answer).scrollIntoView({block:'center'});$('aiQ').value='';if(typeof d.left==='number')$('aiLeft').textContent='วันนี้เหลือ '+d.left+' คำถาม'}
+ catch(err){wait.textContent=AI_ERR[err.message]||'ส่งคำถามไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่'}finally{lock(false)}};
+
 /* ---------- SIMULATED GAUGE (no hardware yet) ----------
    A pretend gauge inside the browser that speaks the same WebSocket + HTTP API as the real ESP32,
    so every button can be tried now. Only used when the page is NOT served by a real gauge. Clearly labelled "จำลอง". */
@@ -743,7 +800,7 @@ addEventListener('resize',()=>{if(view==='map')sizeMap()});
 $('bikeName').textContent=BIKES[S.bike][0];applyTheme();setConn('off');updTiles();
 if(location.protocol==='http:'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){S.ip=location.hostname;$('ipIn').value=S.ip;$('ipShow').textContent='http://'+S.ip;connect()}
 const fromHash=()=>{const h=(location.hash||'').slice(1),m=h.match(/^cfg=(SGCFG1\.[A-Za-z0-9_-]+)$/);if(m){try{history.replaceState(null,'',location.pathname+location.search+'#set')}catch(e){}go('set');handoff(m[1]);return}
- if(['live','map','trips','fuel','dtc','set'].includes(h)&&h!==view)go(h)};fromHash();addEventListener('hashchange',fromHash);
+ if(['live','map','trips','fuel','dtc','ai','set'].includes(h)&&h!==view)go(h)};fromHash();addEventListener('hashchange',fromHash);
 requestAnimationFrame(loop);
 }
 </script>
