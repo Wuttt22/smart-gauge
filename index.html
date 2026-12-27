@@ -126,6 +126,19 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
   </form>
  </section>
 
+ <!-- new password (opened from the reset email) -->
+ <section class="auth card glass hide" id="reset">
+  <h1>ตั้งรหัสผ่านใหม่</h1>
+  <p class="note" style="margin:0 0 12px">สำหรับบัญชี <b id="rsWho" style="color:var(--ink)"></b></p>
+  <form id="resetForm" novalidate>
+   <label class="f">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input type="password" id="rsPass" autocomplete="new-password" minlength="8" required></label>
+   <label class="f">พิมพ์รหัสผ่านใหม่อีกครั้ง<input type="password" id="rsPass2" autocomplete="new-password" minlength="8" required></label>
+   <div class="err" id="rsErr" role="alert"></div>
+   <button class="btn pri" id="rsBtn" style="width:100%">บันทึกรหัสผ่านใหม่</button>
+   <button type="button" class="btn ghost" id="rsCancel" style="width:100%;margin-top:6px">ยกเลิก</button>
+  </form>
+ </section>
+
  <!-- dashboard -->
  <section class="hide" id="dash">
   <h1>บัญชีของฉัน</h1>
@@ -172,7 +185,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card glass" id="modalIn"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="gauge/supabase-2.49.4.js"></script>
 <script>
 {
 /* ======= ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (Project Settings → API) ======= */
@@ -192,9 +205,11 @@ const clearPending=()=>{try{localStorage.removeItem('sg_pair')}catch(e){}};
 const getPending=()=>{try{const p=JSON.parse(localStorage.getItem('sg_pair')||'null');if(p&&Date.now()-p.at<36e5)return p;clearPending()}catch(e){}return null};
 function takeLink(){const m=location.hash.match(/^#add=(SG-[A-F0-9]{6,12})\.([A-Z0-9]{6,20})$/i);if(!m)return false;try{localStorage.setItem('sg_pair',JSON.stringify({id:m[1].toUpperCase(),code:m[2].toUpperCase(),at:Date.now()}))}catch(e){}history.replaceState(null,'',location.pathname+location.search);return true}
 takeLink();
-const show=id=>{['setup','auth','dash','gview'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)};
+const show=id=>{['setup','auth','reset','dash','gview'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)};
 if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){show('setup');}
 else{
+/* the reset email comes back with the result in the address: read it before the library clears it */
+const backHash=new URLSearchParams(location.hash.slice(1));let recovering=backHash.get('type')==='recovery'&&!!backHash.get('access_token');const linkBad=!!backHash.get('error_code')||!!backHash.get('error');if(linkBad)history.replaceState(null,'',location.pathname+location.search);
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 let shop={price:200},mode='in',user=null,profile=null,admin=false;
 const thaiErr=m=>/Invalid login/i.test(m)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/already registered/i.test(m)?'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบ':/Email not confirmed/i.test(m)?'บัญชีนี้ยังไม่ได้ยืนยันอีเมล ติดต่อทีมงานให้ยืนยันให้':/email rate limit/i.test(m)?'ระบบส่งอีเมลเต็มชั่วโมงนี้ ลองใหม่ภายหลัง':/rate limit|too many/i.test(m)?'ลองหลายครั้งเกินไป รอประมาณ 5 นาทีแล้วลองใหม่':/Password should/i.test(m)?'รหัสผ่านง่ายเกินไป ลองตั้งให้ยาวขึ้น':m;
@@ -215,8 +230,17 @@ $('outBtn').onclick=async()=>{await sb.auth.signOut()};
 fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_ANON_KEY}}).then(r=>r.json()).then(s=>{const on=s&&s.external&&s.external.google;$('google').classList.toggle('hide',!on);document.querySelector('.or').classList.toggle('hide',!on)}).catch(()=>{});
 
 let lastUid=null,made=[];
-sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
- if(!user){lastUid=null;made=[];$('devOut').textContent='';$('devTools').classList.add('hide');show('auth');$('authPair').classList.toggle('hide',!getPending());return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(()=>{route();fillPending()})}});
+sb.auth.onAuthStateChange((_e,session)=>{user=session&&session.user;if(_e==='PASSWORD_RECOVERY')recovering=true;$('who').textContent=user?user.email:'';$('outBtn').classList.toggle('hide',!user);
+ if(recovering&&user){$('rsWho').textContent=user.email;show('reset');return}
+ if(!user){recovering=false;lastUid=null;made=[];$('devOut').textContent='';$('devTools').classList.add('hide');show('auth');$('authPair').classList.toggle('hide',!getPending());return}if(user.id!==lastUid){lastUid=user.id;loadAll().then(()=>{route();fillPending()})}});
+if(linkBad)setTimeout(()=>{$('authErr').textContent='ลิงก์ในอีเมลหมดอายุหรือใช้ไปแล้ว พิมพ์อีเมลแล้วกด “ลืมรหัสผ่าน?” เพื่อขอลิงก์ใหม่'},0);
+const enterApp=()=>{recovering=false;$('rsPass').value=$('rsPass2').value='';lastUid=user&&user.id;return loadAll().then(()=>{route();fillPending()})};
+$('resetForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('rsPass').value;$('rsErr').textContent='';if(p.length<8){$('rsErr').textContent='รหัสผ่านอย่างน้อย 8 ตัว';return}if(p!==$('rsPass2').value){$('rsErr').textContent='รหัสผ่านสองช่องไม่ตรงกัน';return}
+ $('rsBtn').disabled=true;const{error}=await sb.auth.updateUser({password:p});$('rsBtn').disabled=false;
+ if(error){$('rsErr').textContent=/different from the old/i.test(error.message)?'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม':/session|expired|JWT/i.test(error.message)?'ลิงก์หมดอายุแล้ว กดยกเลิกแล้วขอลิงก์ใหม่':thaiErr(error.message);return}
+ await enterApp();toast('ตั้งรหัสผ่านใหม่แล้ว',4000)});
+/* cancel signs out: the email link had logged this browser in */
+$('rsCancel').onclick=async()=>{recovering=false;$('rsPass').value=$('rsPass2').value='';await sb.auth.signOut()};
 async function loadAll(){const{data}=await sb.from('profiles').select('plan,pro_since').eq('id',user.id).maybeSingle();profile=data||{plan:'free'};const a=await sb.rpc('is_admin');admin=!a.error&&a.data===true;$('adminCard').classList.toggle('hide',!admin);await loadShop();renderPlan();loadOwner();await loadGauges();loadBackups()}
 const SENT_MSG={ok:'✓ ปลดล็อก Pro ในเกจแล้ว · ใช้ได้ถาวรแม้ไม่มีเน็ต',demo:'✓ ปลดล็อก Pro ในเกจจำลองแล้ว · ตอนมีเกจจริง ต่อ WiFi SMART-GAUGE แล้วกด “ต่อแล้ว”',part:'ส่งได้บางส่วน · ลองกด “ส่งเข้าเกจ” อีกครั้ง'};
 function route(){const m=location.hash.match(/^#g=(SG-[A-F0-9]{6,12})(?:&sent=(ok|demo|part))?$/);
@@ -345,7 +369,7 @@ $('addForm').addEventListener('submit',async e=>{e.preventDefault();const gid=$(
 
 /* ---------- owner: make gauge ids + pairing codes, print QR labels (codes stay in this browser and are shown once) ---------- */
 const PAIR_URL='https://wuttt22.github.io/smart-gauge/#add=';
-function loadQr(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.integrity='sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวสร้าง QR ไม่ได้'));document.head.appendChild(s)})}
+function loadQr(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='qrcode-1.4.4.js';s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวสร้าง QR ไม่ได้'));document.head.appendChild(s)})}
 function qrSvg(d){const q=window.qrcode(0,'M');q.addData(PAIR_URL+d.id+'.'+d.code);q.make();return q.createSvgTag({cellSize:4,margin:16,scalable:true})}
 const dash=c=>c.slice(0,5)+'-'+c.slice(5);
 const labelHtml=d=>`<div class="lab">${qrSvg(d)}<b>${esc(d.id)}</b><span>${esc(dash(d.code))}</span></div>`;
