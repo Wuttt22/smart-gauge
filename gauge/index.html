@@ -540,9 +540,9 @@ function renderGauge(){const el=$('gaugeCard');
  <div><div class="lbl"><span>พื้นที่ในเกจ</span><span>${st.total?kb(st.used)+' / '+kb(st.total):'-'}</span></div><div class="bar"><i style="width:${pct}%"></i></div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="gcTheme">ส่งธีมที่เลือกเข้าเกจ</button><button class="btn" id="gcLogo">โลโก้เปิดเครื่อง <em class="pro" style="margin:0">PRO</em></button></div></div></div>
  ${isPro()?'':`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>ปลดล็อก Pro: ธีมทั้งหมด · อัปรูปเป็นธีม · โลโก้เปิดเครื่อง · ทริปไม่จำกัด</span></div>
-  <div class="row"><input type="text" id="gcCode" placeholder="ใส่รหัส Pro" autocomplete="off" style="flex:1 1 200px;text-transform:uppercase"><button class="btn pri" id="gcUnlock">ปลดล็อก</button></div>
+  <div class="row"><input type="text" id="gcCode" placeholder="ใส่รหัส Pro" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 200px"><button class="btn pri" id="gcUnlock">ปลดล็อก</button></div>
   <p class="note">ยังไม่มีรหัส? ซื้อและรับรหัสได้ที่หน้าบัญชี <a href="${ACCOUNT_URL}" style="color:var(--ac)" target="_blank" rel="noopener">${esc(ACCOUNT_URL.replace(/^https?:\/\//,''))}</a> (ต้องใช้เน็ต) แล้วกด “ปลดล็อก Pro เข้าเกจ” · หรือพิมพ์รหัสเองที่ช่องนี้</p></div>`}`;
- $('gcTheme').onclick=pushTheme;$('gcLogo').onclick=()=>{if(!isPro()){toast('โลโก้เปิดเครื่องใช้ได้ใน Pro');return}$('logoIn').click()};
+ $('gcTheme').onclick=()=>pushTheme();$('gcLogo').onclick=()=>{if(!isPro()){toast('โลโก้เปิดเครื่องใช้ได้ใน Pro');return}$('logoIn').click()};
  if($('gcUnlock'))$('gcUnlock').onclick=unlock;if($('simReset'))$('simReset').onclick=resetSim}
 /* settings bundle from the online account page (SGCFG1.<base64url JSON>) — pasted while offline */
 const importBlock=()=>`<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px"><span>นำเข้าจากบัญชี (ชื่อ รุ่นรถ ธีม ค่าเตือน และรหัส Pro)</span></div>
@@ -599,7 +599,7 @@ async function pushTheme(quiet){const t=curTheme(),k=tw(t);if(isProTheme(t)&&!is
 $('logoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),c=document.createElement('canvas');c.width=480;c.height=320;
  try{await renderTo(c,url,'contain')}catch(err){toast('เปิดรูปนี้ไม่ได้');return}finally{URL.revokeObjectURL(url)}
  toast('กำลังส่งโลโก้เข้าเกจ…');try{await api('/api/logo',{method:'POST',body:JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]}),timeout:20000});toast('ตั้งโลโก้เปิดเครื่องแล้ว')}catch(err){toast('ส่งไม่สำเร็จ: '+err.message)}});
-async function unlock(){const code=$('gcCode').value.trim().toUpperCase().replace(/\s+/g,'');if(code.length<12){toast('รหัสสั้นเกินไป ตรวจสอบอีกครั้ง');return}
+async function unlock(){let code=$('gcCode').value.replace(/\s+/g,'');if(/^test-/i.test(code))code=code.toUpperCase();/* รหัสจริงมีลายเซ็น ห้ามแปลงตัวพิมพ์ */if(code.length<12){toast('รหัสสั้นเกินไป ตรวจสอบอีกครั้ง');return}
  $('gcUnlock').disabled=true;try{const r=await api('/api/license',{method:'POST',body:JSON.stringify({code})});if(r&&r.ok){toast('ปลดล็อก Pro แล้ว ใช้ได้ตลอดแม้ไม่มีเน็ต');fetchInfo()}else toast((r&&r.error)||'รหัสไม่ถูกต้อง หรือไม่ใช่ของเกจเครื่องนี้')}catch(e){toast('ติดต่อเกจไม่ได้: '+e.message)}finally{if($('gcUnlock'))$('gcUnlock').disabled=false}}
 
 /* ---------- SIMULATED GAUGE (no hardware yet) ----------
