@@ -267,6 +267,7 @@ body.handing>*:not(.hand):not(.toast){visibility:hidden}
   <section class="view" id="v-set">
    <h1>ธีมและตั้งค่า</h1>
    <p class="sub">ตั้งค่าตอนต่อเกจ แล้วกด “ส่งเข้าเกจ” เกจจะจำไว้ใช้ตอนขี่ ไม่ต้องเปิดมือถือ</p>
+   <a class="btn" id="accBtn" href="https://wuttt22.github.io/smart-gauge/" style="text-decoration:none;margin-bottom:14px">บัญชีของฉัน</a>
    <div class="card glass" id="gaugeCard" style="margin-bottom:14px"></div>
    <h2 style="font-size:17px;margin:18px 0 10px">ธีมรูป</h2>
    <div class="themes" id="themes"></div>
@@ -567,6 +568,8 @@ $('wipeBtn').onclick=()=>{if(!confirmBox('ลบทริป การเติ�
 /* ---------- my gauge: info, push theme / logo, Pro code (HTTP API on the gauge) ---------- */
 const ACCOUNT_URL='https://wuttt22.github.io/smart-gauge/';/* หน้าบัญชีออนไลน์ (GitHub Pages) */
 let GI=null;
+/* on the real gauge's WiFi there is no internet: say so first, second tap goes anyway */
+$('accBtn').onclick=e=>{if(onGaugeHost()&&!confirmBox('หน้าบัญชีต้องใช้เน็ต สลับจาก WiFi เกจก่อน แล้ว'))e.preventDefault()};
 const apiBase=()=>location.protocol==='http:'&&location.hostname===S.ip?'':'http://'+S.ip;
 async function api(path,opt={}){if(SIM.on)return simApi(path,opt);const c=new AbortController(),t=setTimeout(()=>c.abort(),opt.timeout||8000);try{const r=await fetch(apiBase()+path,{...opt,signal:c.signal,headers:opt.body?{'Content-Type':'application/json'}:undefined});if(!r.ok)throw new Error('HTTP '+r.status);const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}finally{clearTimeout(t)}}
 const isPro=()=>GI&&GI.license&&GI.license.plan==='pro';
