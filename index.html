@@ -374,7 +374,7 @@ function renderAi(){const B=$('aiBody');
  B.innerHTML=`<label class="f">เลือกทริป (จาก${esc(aiSrc)})<select id="aiTrip" class="aiq">${aiTrips.map((t,i)=>`<option value="${i}">${esc(new Date(t.date).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))} · ${(t.dist/1000).toFixed(1)} กม.</option>`).join('')}</select></label>
  <div class="qa" id="aiLog" aria-live="polite"></div>
  <form id="aiForm"><textarea id="aiQ" class="aiq" rows="2" maxlength="300" placeholder="เช่น ทริปนี้เครื่องร้อนเพราะอะไรได้บ้าง" aria-label="คำถาม"></textarea>
- <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.6;color:var(--mut)"><input type="checkbox" id="aiOk" style="flex:none;width:20px;height:20px;margin-top:2px"><span>ยินยอมส่งคำถามและตัวเลขสรุปของทริปนี้ให้ Google Gemini ประมวลผล (ไม่ส่งพิกัด GPS และอีเมล) ช่วงทดสอบ Google อาจใช้ข้อมูลนี้ปรับปรุงบริการ อย่าพิมพ์ข้อมูลส่วนตัว</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.6;color:var(--mut)"><input type="checkbox" id="aiOk" style="flex:none;width:20px;height:20px;margin-top:2px"><span>ยินยอมส่งคำถามและตัวเลขสรุปของทริปนี้ให้ Google Gemini ประมวลผล (ไม่ส่งพิกัด GPS และอีเมล) Google อาจนำข้อมูลนี้ไปปรับปรุงบริการของ Google อย่าพิมพ์ข้อมูลส่วนตัว</span></label>
  <button class="btn gold" id="aiSend">ถาม AI</button> <span class="note" id="aiLeft"></span></form><p class="note">AI อาจตอบผิดได้ ใช้ประกอบเท่านั้น ถ้ารถมีอาการให้ช่างตรวจ · ใช้ตอนจอดรถ</p>`;
  let ok=false;try{ok=localStorage.getItem('sg_ai_ok')==='1'}catch(e){}$('aiOk').checked=ok;
  $('aiOk').onchange=e=>{try{localStorage.setItem('sg_ai_ok',e.target.checked?'1':'0')}catch(_){}};
