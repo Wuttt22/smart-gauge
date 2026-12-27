@@ -114,6 +114,10 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .bigroute{width:100%;height:260px;border-radius:18px;background:var(--soft);display:block}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
 .tag{font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+.strow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.strow:last-child{border:0}.strow span{color:var(--mut)}.strow b{white-space:nowrap}.strow.bad b{color:var(--red)}
+.qa{display:flex;flex-direction:column;gap:8px}.qa p{margin:0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.6;max-width:90%;white-space:pre-line}.qa .me{align-self:flex-end;background:var(--ac);color:var(--onAc);font-weight:600}.qa .bot{align-self:flex-start;background:var(--soft)}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px}.qa:not(:empty)+.qbtns{margin-top:12px}
+.stchk{display:flex;gap:10px;padding:8px 0;font-size:15px;line-height:1.5}.stchk i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--ac)}.stchk.bad i{background:var(--red)}
 .tag.now{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.tag.old{background:color-mix(in srgb,var(--cy) 18%,transparent);color:var(--cy)}
 .code{font:italic 700 20px "Chakra Petch",sans-serif;width:74px;flex:none}
 /* themes */
@@ -449,10 +453,11 @@ $('recBtn').onclick=()=>{route.length=0;Object.assign(trip,{dist:0,max:0,sum:0,n
 
 /* trips live on the gauge's SD card; pull new ones into this phone */
 async function pullTrips(){if(!WS){toast('เชื่อมต่อเกจก่อน');return}const b=$('pullBtn');b.disabled=true;$('pullNote').textContent='กำลังอ่านรายการทริปในเกจ…';
- try{const list=await api('/api/trips'),gid=(GI&&GI.id)||'gauge',mine=LS.get('trips',[]),have=new Set(mine.map(t=>String(t.id)));let got=0;
-  const todo=(Array.isArray(list)?list:[]).filter(t=>!have.has(gid+'-'+t.id));
+ try{const list=await api('/api/trips'),gid=(GI&&GI.id)||'gauge',mine=LS.get('trips',[]),have=new Map(mine.map(t=>[String(t.id),t]));let got=0;
+  const todo=(Array.isArray(list)?list:[]).filter(t=>{const h=have.get(gid+'-'+t.id);return!h||(t.st&&!h.st)});/* st = เกจมีสถิติเครื่องยนต์ของทริปนี้ */
   for(const[i,t]of todo.entries()){$('pullNote').textContent=`กำลังดึงทริป ${i+1}/${todo.length}…`;const d=await api('/api/trips/'+encodeURIComponent(t.id),{timeout:20000});
-   mine.unshift({id:gid+'-'+t.id,date:d.date||t.date,dist:+d.dist||0,dur:+d.dur||0,max:+d.max||0,avg:+d.avg||0,kml:+d.kml||0,bike:d.bike||BIKES[S.bike][0],pts:Array.isArray(d.pts)?d.pts.slice(0,1500).map(p=>Array.isArray(p)?p:[p.lat,p.lon,p.s||0]).filter(p=>isFinite(p[0])&&isFinite(p[1])):[]});got++}
+   const old=mine.findIndex(x=>String(x.id)===gid+'-'+t.id);if(old>=0)mine.splice(old,1);
+   mine.unshift({id:gid+'-'+t.id,date:d.date||t.date,dist:+d.dist||0,dur:+d.dur||0,max:+d.max||0,avg:+d.avg||0,kml:+d.kml||0,bike:d.bike||BIKES[S.bike][0],st:cleanSt(d.st),pts:Array.isArray(d.pts)?d.pts.slice(0,1500).map(p=>Array.isArray(p)?p:[p.lat,p.lon,p.s||0]).filter(p=>isFinite(p[0])&&isFinite(p[1])):[]});got++}
   mine.sort((a,b)=>new Date(b.date)-new Date(a.date));if(!LS.set('trips',mine.slice(0,200))){toast('พื้นที่ในมือถือเต็ม ลบทริปเก่าก่อน');return}
   $('pullNote').textContent=got?`ดึงมาใหม่ ${got} ทริป`:'ไม่มีทริปใหม่ในเกจ';renderTrips()}
  catch(e){$('pullNote').textContent='';toast('ดึงทริปไม่สำเร็จ: '+e.message)}finally{b.disabled=!WS}}
@@ -466,17 +471,53 @@ const fmtDur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/
 const fmtDate=iso=>new Date(iso).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderTrips(){const ts=LS.get('trips',[]),tot=ts.reduce((a,t)=>a+t.dist,0)/1000,best=ts.length?Math.max(...ts.map(t=>t.max)):0;
  $('tripSum').innerHTML=[['ระยะรวม',tot.toFixed(1),'km'],['จำนวนทริป',ts.length,'ทริป'],['เร็วสุด',Math.round(best),'km/h']].map(([l,v,u])=>`<div class="card glass tile"><div class="lbl">${l}</div><div class="v num">${v}<span class="u">${u}</span></div></div>`).join('');
- $('tripList').innerHTML=ts.length?ts.map(t=>`<button class="trip glass" data-t="${esc(t.id)}"><svg viewBox="0 0 96 72" aria-hidden="true">${miniRoute(t,96,72)}</svg><div><b>${fmtDate(t.date)}</b><div class="meta"><span class="num" style="color:var(--ink);font-size:18px">${(t.dist/1000).toFixed(1)} km</span><span>${fmtDur(t.dur)}</span><span>สูงสุด ${Math.round(t.max)} km/h</span><span>${t.kml?t.kml.toFixed(1)+' km/L':''}</span></div></div></button>`).join('')
+ $('tripList').innerHTML=ts.length?ts.map(t=>`<button class="trip glass" data-t="${esc(t.id)}"><svg viewBox="0 0 96 72" aria-hidden="true">${miniRoute(t,96,72)}</svg><div><b>${fmtDate(t.date)}</b><div class="meta"><span class="num" style="color:var(--ink);font-size:18px">${(t.dist/1000).toFixed(1)} km</span><span>${fmtDur(t.dur)}</span><span>สูงสุด ${Math.round(t.max)} km/h</span><span>${t.kml?t.kml.toFixed(1)+' km/L':''}</span>${tripIssues(t.st).length?'<span style="color:var(--red);font-weight:600">มีค่าเกินเตือน</span>':''}</div></div></button>`).join('')
   :`<div class="card glass empty">${EMPTY_ROUTE}<b>ยังไม่มีทริปในมือถือ</b><p>ขี่ได้เลยไม่ต้องเปิดมือถือ เกจจะบันทึกเอง แล้วกลับมาต่อเกจ กด “ดึงทริปจากเกจ”</p></div>`;
  $('pullBtn').disabled=!WS}
 $('tripList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=LS.get('trips',[]).find(x=>String(x.id)===b.dataset.t);if(t)openTrip(t)});
+/* engine stats the gauge sums up per trip (all optional) */
+const ST_KEYS=['moving','rpmAvg','rpmMax','rpmHi','rpmLim','tpsAvg','tpsMax','ectStart','ectMax','ectHot','ectLim','batMin','batAvg','batMax','idle','afrAvg','trimAvg'];
+function cleanSt(o){if(!o||typeof o!=='object')return null;const r={};for(const k of ST_KEYS)if(typeof o[k]==='number'&&isFinite(o[k]))r[k]=o[k];return Object.keys(r).length?r:null}
+const fmtSec=s=>s<60?Math.round(s)+' วินาที':fmtDur(s);
+/* plain threshold checks against the rider's own alert settings: no guessing */
+function tripIssues(st){const m=[];if(!st)return m;
+ if(st.ectMax>=S.al.temp)m.push(['temp',`ความร้อนสูงสุด ${Math.round(st.ectMax)}°C ถึงค่าเตือน ${S.al.temp}°C`+(st.ectHot>0&&st.ectLim?` (อยู่ที่ ${Math.round(st.ectLim)}°C ขึ้นไปรวม ${fmtSec(st.ectHot)})`:'')]);
+ if(st.batMin<S.al.bat)m.push(['bat',`แบตต่ำสุด ${st.batMin.toFixed(1)} V ต่ำกว่าค่าเตือน ${S.al.bat} V · อาจตกชั่วคราวตอนสตาร์ท ให้ดูค่าเฉลี่ยประกอบ`]);
+ if(st.rpmMax>=S.al.rpm)m.push(['rpm',`รอบสูงสุด ${Math.round(st.rpmMax).toLocaleString()} rpm ถึงค่าเตือน ${S.al.rpm.toLocaleString()} rpm`]);
+ return m}
+function statsHtml(t){const st=t.st;if(!st)return'<div class="card glass" style="margin-top:12px"><h2>สถิติเครื่องยนต์</h2><p class="note" style="margin:0">ทริปนี้ไม่มีข้อมูลเครื่องยนต์จากเกจ</p></div>';
+ const bad=tripIssues(st),chk=[['ectMax','ความร้อน'],['batMin','แบต'],['rpmMax','รอบเครื่อง']].filter(c=>c[0] in st).map(c=>c[1]),is=k=>bad.some(b=>b[0]===k),n=(k,d,u)=>k in st?(d?st[k].toFixed(d):Math.round(st[k]).toLocaleString())+u:null;
+ const sec=(h,rows)=>{rows=rows.filter(r=>r[1]!=null);return rows.length?`<div class="card glass"><h2>${h}</h2>${rows.map(([l,v,b])=>`<div class="strow${b?' bad':''}"><span>${l}</span><b class="num">${v}</b></div>`).join('')}</div>`:''};
+ return`${!chk.length?'':`<div class="card glass" id="stCheck" style="margin-top:12px"><h2>เทียบกับค่าเตือนที่ตั้งไว้</h2>${bad.length?bad.map(b=>`<div class="stchk bad"><i></i><div>${b[1]}</div></div>`).join(''):'<div class="stchk"><i></i><div>ไม่พบค่าที่เกินค่าเตือน</div></div>'}<p class="note">เช็กเฉพาะ: ${chk.join(' · ')} · ไม่ใช่การวินิจฉัยรถ</p></div>`}
+ <div class="grid g2 stackm" id="stGrid" style="margin-top:12px">${sec('เครื่องยนต์',[['เวลาที่รถเคลื่อนที่','moving'in st?fmtSec(st.moving):null],['รอบเฉลี่ย',n('rpmAvg',0,' rpm')],['รอบสูงสุด',n('rpmMax',0,' rpm'),is('rpm')],['rpmLim'in st?`เวลาที่ ${Math.round(st.rpmLim).toLocaleString()} rpm ขึ้นไป`:'เวลาที่รอบสูง','rpmHi'in st?fmtSec(st.rpmHi):null],['คันเร่งเฉลี่ย',n('tpsAvg',0,'%')],['คันเร่งสูงสุด',n('tpsMax',0,'%')],['รอบเดินเบาตอนร้อน',n('idle',0,' rpm')]])}${sec('ความร้อน',[['ตอนเริ่ม',n('ectStart',0,' °C')],['สูงสุด',n('ectMax',0,' °C'),is('temp')],['ectLim'in st?`เวลาที่ ${Math.round(st.ectLim)}°C ขึ้นไป`:'เวลาที่ร้อนจัด','ectHot'in st?fmtSec(st.ectHot):null]])}${sec('ไฟแบตและน้ำมัน',[['แบตต่ำสุด',n('batMin',1,' V'),is('bat')],['แบตเฉลี่ย',n('batAvg',1,' V')],['แบตสูงสุด',n('batMax',1,' V')],['AFR เฉลี่ย',n('afrAvg',1,'')],['ค่าปรับน้ำมันเฉลี่ย',n('trimAvg',1,'%')]])}</div>`}
+/* ---------- ask about a trip: fixed questions, answers built from the numbers (no AI, works offline) ---------- */
+const NO_ST='ทริปนี้ไม่มีข้อมูลจากเกจที่ใช้ตอบข้อนี้';
+const prevTrip=t=>LS.get('trips',[]).filter(x=>x.id!==t.id&&x.bike===t.bike&&new Date(x.date)<new Date(t.date)).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+const lines=a=>a.filter(Boolean).join('\n');
+const ASK=[
+ ['มีค่าไหนผิดปกติบ้าง',t=>{const st=t.st,known=st&&['ectMax','batMin','rpmMax'].some(k=>k in st);if(!known)return NO_ST;const b=tripIssues(st);if(!b.length)return'ไม่พบค่าที่เกินค่าเตือนที่ตั้งไว้ ดูว่าเช็กค่าไหนบ้างได้ที่หัวข้อ “เทียบกับค่าเตือน” ด้านล่าง';
+  const tip={temp:'ถ้าความร้อนขึ้นสูงอีก ให้จอดพักเครื่อง แล้วเช็กระบบระบายความร้อน (รถหม้อน้ำ ดูระดับน้ำตอนเครื่องเย็นเท่านั้น)',bat:'ถ้าแบตต่ำบ่อยหรือสตาร์ทยาก ให้ร้านวัดแบตและไฟชาร์จ',rpm:'ถ้าไม่ได้ตั้งใจลากรอบ ลองเปลี่ยนเกียร์เร็วขึ้นหรือผ่อนคันเร่ง'};
+  return`พบ ${b.length} ค่า\n`+b.map(x=>'• '+x[1]+'\n  '+tip[x[0]]).join('\n')}],
+ ['สรุปทริปนี้',t=>lines([`วิ่ง ${(t.dist/1000).toFixed(1)} กม. ใช้เวลา ${fmtSec(t.dur)}`,`ความเร็วเฉลี่ย ${Math.round(t.avg)} สูงสุด ${Math.round(t.max)} กม./ชม.`,t.kml>0&&`อัตราสิ้นเปลือง ${t.kml.toFixed(1)} กม./ลิตร ใช้น้ำมันประมาณ ${(t.dist/1000/t.kml).toFixed(2)} ลิตร`,t.st&&tripIssues(t.st).length&&`มี ${tripIssues(t.st).length} ค่าที่เกินค่าเตือน`])],
+ ['ผมขี่เป็นยังไง',t=>{const s=t.st||{};return lines(['tpsAvg'in s&&`เปิดคันเร่งเฉลี่ย ${Math.round(s.tpsAvg)}%`+('tpsMax'in s?` สูงสุด ${Math.round(s.tpsMax)}%`:''),'rpmAvg'in s&&`รอบเฉลี่ย ${Math.round(s.rpmAvg).toLocaleString()} rpm`+('rpmMax'in s?` สูงสุด ${Math.round(s.rpmMax).toLocaleString()} rpm`:''),'rpmHi'in s&&'rpmLim'in s&&(s.rpmHi>0?`รอบถึง ${Math.round(s.rpmLim).toLocaleString()} rpm ขึ้นไปรวม ${fmtSec(s.rpmHi)}`:`ไม่มีช่วงที่รอบถึงค่าเตือน ${Math.round(s.rpmLim).toLocaleString()} rpm`),'moving'in s&&t.dur>s.moving&&`จอดนิ่งรวม ${fmtSec(t.dur-s.moving)}`])||NO_ST}],
+ ['เครื่องร้อนไหม',t=>{const s=t.st||{};return'ectMax'in s?lines([`ความร้อนสูงสุด ${Math.round(s.ectMax)}°C `+(s.ectMax>=S.al.temp?`ถึงค่าเตือน ${S.al.temp}°C แล้ว`:`ต่ำกว่าค่าเตือน ${S.al.temp}°C อยู่ ${Math.round(S.al.temp-s.ectMax)}°C`),'ectStart'in s&&`ตอนเริ่มขี่ ${Math.round(s.ectStart)}°C`,s.ectHot>0&&'ectLim'in s&&`อยู่ที่ ${Math.round(s.ectLim)}°C ขึ้นไปรวม ${fmtSec(s.ectHot)}`]):NO_ST}],
+ ['แบตเป็นยังไง',t=>{const s=t.st||{};return lines(['batAvg'in s&&`แบตเฉลี่ย ${s.batAvg.toFixed(1)} V`,'batMin'in s&&`ต่ำสุด ${s.batMin.toFixed(1)} V `+(s.batMin<S.al.bat?`ต่ำกว่าค่าเตือน ${S.al.bat} V (อาจตกชั่วคราวตอนสตาร์ท)`:`ไม่ต่ำกว่าค่าเตือน ${S.al.bat} V`),'batMax'in s&&`สูงสุด ${s.batMax.toFixed(1)} V`])||NO_ST}],
+ ['เทียบกับทริปก่อน',t=>{const p=prevTrip(t);if(!p)return'ยังไม่มีทริปก่อนหน้าของรถคันนี้ในมือถือ';const a=t.st||{},b=p.st||{},
+  cmp=(l,x,y,d,u)=>{if(!(typeof x==='number'&&typeof y==='number'))return null;const df=+(x-y).toFixed(d);return`${l} ${x.toFixed(d)}${u} (${df===0?'เท่าเดิม':(df>0?'เพิ่มขึ้น ':'ลดลง ')+Math.abs(df).toFixed(d)+u})`};
+  return lines([`เทียบกับ ${fmtDate(p.date)} ระยะ ${(p.dist/1000).toFixed(1)} กม.`,t.kml>0&&p.kml>0&&cmp('อัตราสิ้นเปลือง',t.kml,p.kml,1,' กม./ลิตร'),cmp('ความเร็วเฉลี่ย',t.avg,p.avg,0,' กม./ชม.'),cmp('รอบเฉลี่ย',a.rpmAvg,b.rpmAvg,0,' rpm'),cmp('ความร้อนสูงสุด',a.ectMax,b.ectMax,0,'°C'),cmp('แบตเฉลี่ย',a.batAvg,b.batAvg,1,' V'),'เส้นทางและการจราจรต่างกัน ตัวเลขจึงต่างกันได้'])}]];
+const askHtml=()=>`<div class="card glass" id="askCard" style="margin-bottom:12px"><h2>ถามเรื่องทริปนี้</h2><div class="qa" id="qaLog" aria-live="polite"></div><div class="qbtns">${ASK.map((q,i)=>`<button class="btn" data-q="${i}">${q[0]}</button>`).join('')}</div><p class="note">ตอบจากตัวเลขในทริป ไม่ใช้ AI และไม่ต้องใช้เน็ต</p></div>`;
+function bindAsk(t){$('askCard').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const[q,f]=ASK[+b.dataset.q],log=$('qaLog');
+ for(const[c,x]of[['me',q],['bot',f(t)]]){const p=document.createElement('p');p.className=c;p.textContent=x;log.appendChild(p)}
+ while(log.children.length>12)log.firstChild.remove();log.lastChild.scrollIntoView({block:'nearest'})})}
 function openTrip(t){const sp=t.pts.map(p=>p[2]),n=Math.max(2,sp.length);let path='';sp.forEach((v,i)=>{path+=(i?'L':'M')+(i/(n-1)*600).toFixed(1)+' '+(150-v/140*140).toFixed(1)});
  $('sheetIn').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><b style="font-size:18px">${fmtDate(t.date)}</b><div class="note" style="margin:0">${esc(t.bike)}</div></div><button class="btn" id="shClose">ปิด</button></div>
  <svg class="bigroute" viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" aria-label="เส้นทางทริป">${miniRoute(t,700,260,5)}</svg>
  <div class="grid g4" style="margin:12px 0">${[['ระยะทาง',(t.dist/1000).toFixed(2),'km'],['เวลา',fmtDur(t.dur),''],['เร็วสุด',Math.round(t.max),'km/h'],['เฉลี่ย',Math.round(t.avg),'km/h'],['กม./ลิตร',t.kml?t.kml.toFixed(1):'--','km/L']].map(([l,v,u])=>`<div class="card glass tile"><div class="lbl">${l}</div><div class="v num" style="font-size:24px">${v}<span class="u">${u}</span></div></div>`).join('')}</div>
+ ${askHtml()}
  <div class="card glass"><h2>ความเร็วตลอดทริป</h2><svg viewBox="0 0 600 150" width="100%" height="150" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="var(--ac)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${path} L600 150 L0 150Z" fill="var(--ac)" opacity=".14"/></svg></div>
+ ${statsHtml(t)}
  <div class="row" style="margin-top:12px"><button class="btn" id="shCsv">คัดลอกเป็น CSV</button><button class="btn red" id="shDel">ลบทริปนี้</button></div>`;
- $('sheet').classList.add('on');$('shClose').onclick=closeSheet;
+ $('sheet').classList.add('on');$('shClose').onclick=closeSheet;bindAsk(t);
  $('shCsv').onclick=async()=>{try{await navigator.clipboard.writeText('lat,lon,speed_kmh\n'+t.pts.map(p=>p.join(',')).join('\n'));toast('คัดลอก CSV แล้ว')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}};
  $('shDel').onclick=()=>{if(!confirmBox('ลบทริปนี้?'))return;LS.set('trips',LS.get('trips',[]).filter(x=>x.id!==t.id));closeSheet();renderTrips();toast('ลบทริปแล้ว')}}
 function closeSheet(){$('sheet').classList.remove('on')}
@@ -608,12 +649,16 @@ async function unlock(){let code=$('gcCode').value.replace(/\s+/g,'');if(/^test-
    so every button can be tried now. Only used when the page is NOT served by a real gauge. Clearly labelled "จำลอง". */
 const SIM={on:false,timer:null,t:0,dist:0,temp:58};
 const simHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
-function simState(){let g=LS.get('simgauge',null);if(!g||!g.id){g={id:'SG-'+simHex(3),license:null,theme:null,logo:false,trips:simTrips()};simSave(g)}return g}
+function simState(){let g=LS.get('simgauge',null);if(!g||!g.id){g={id:'SG-'+simHex(3),license:null,theme:null,logo:false,trips:simTrips()};simSave(g)}
+ else if(g.trips.some(t=>!t.st)){g.trips.forEach((t,i)=>{if(!t.st)t.st=SIM_ST[i%2]});simSave(g)}return g}
 function simSave(g){if(!LS.set('simgauge',g))LS.set('simgauge',{...g,theme:g.theme&&{...g.theme,img:null}})}
+/* trip 1: nothing over the limits · trip 2: hot + low battery, to show the warnings */
+const SIM_ST=[{moving:548,rpmAvg:4850,rpmMax:7900,rpmHi:0,rpmLim:8800,tpsAvg:24,tpsMax:78,ectStart:31,ectMax:93,ectHot:0,ectLim:105,batMin:12.3,batAvg:13.9,batMax:14.2,idle:1460,afrAvg:14.4,trimAvg:-1.8},
+ {moving:1090,rpmAvg:5195,rpmMax:8640,rpmHi:0,rpmLim:8800,tpsAvg:26,tpsMax:96,ectStart:29,ectMax:109,ectHot:95,ectLim:105,batMin:11.4,batAvg:13.1,batMax:14.1,idle:1435,afrAvg:14.1,trimAvg:-5.9}];
 const HOME={lat:7.0086,lon:100.4747};/* หาดใหญ่ */
 function loopPt(d,r){const a=d/(r*1000);return{lat:HOME.lat+Math.sin(a)*r/111.32,lon:HOME.lon+(Math.cos(a)-1)*r/(111.32*Math.cos(HOME.lat*Math.PI/180))}}
 function simTrips(){const out=[];for(let k=0;k<2;k++){const km=[6.4,12.8][k],pts=[];for(let d=0;d<=km*1000;d+=60){const p=loopPt(d,0.9+k*0.6);pts.push([+p.lat.toFixed(6),+p.lon.toFixed(6),Math.round(30+25*Math.abs(Math.sin(d/700)))])}
-  out.push({id:'T'+(k+1),date:new Date(Date.now()-(k+1)*86400000-3600000*(k*3+2)).toISOString(),dist:km*1000,dur:Math.round(km/38*3600),max:[71,84][k],avg:[38,42][k],kml:[46.2,44.8][k],pts})}return out}
+  out.push({id:'T'+(k+1),date:new Date(Date.now()-(k+1)*86400000-3600000*(k*3+2)).toISOString(),dist:km*1000,dur:Math.round(km/38*3600),max:[71,84][k],avg:[38,42][k],kml:[46.2,44.8][k],st:SIM_ST[k],pts})}return out}
 const GEAR_RATIO=[0,140,92,68,54];/* rpm per km/h by gear — a 125cc feel */
 function simFrame(dt){SIM.t+=dt;const c=SIM.t%40;/* 40 s loop: idle → pull away → cruise → slow down → stop */
  let spd=c<4?0:c<14?(c-4)*7:c<28?70+6*Math.sin(c*.7):c<36?70-(c-28)*8.6:0;spd=Math.max(0,spd);
@@ -636,7 +681,7 @@ async function simApi(path,opt){await new Promise(r=>setTimeout(r,180+Math.rando
   if(!/^TEST-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(code))return{ok:false,error:'รหัสไม่ถูกต้อง'};g.license={plan:'pro',code};simSave(g);return{ok:true}}
  if(path==='/api/theme'){if(body&&body.img){g.theme={name:body.name,accent:body.accent,skin:body.skin,img:body.img};simSave(g)}return{ok:true}}
  if(path==='/api/logo'){g.logo=true;simSave(g);return{ok:true}}
- if(path==='/api/trips')return g.trips.map(t=>({id:t.id,date:t.date,dist:t.dist}));
+ if(path==='/api/trips')return g.trips.map(t=>({id:t.id,date:t.date,dist:t.dist,st:t.st?1:0}));
  const m=path.match(/^\/api\/trips\/(.+)$/);if(m){const t=g.trips.find(x=>x.id===decodeURIComponent(m[1]));if(!t)throw new Error('HTTP 404');return t}
  throw new Error('HTTP 404')}
 function startSim(adoptId){const g=simState();if(adoptId&&/^SG-[A-F0-9]{6,12}$/.test(adoptId)&&g.id!==adoptId){g.id=adoptId;g.license=null;simSave(g)}connect()}
