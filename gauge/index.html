@@ -57,6 +57,7 @@ h1{font:700 clamp(26px,3.4vw,34px)/1.1 "Noto Sans Thai",sans-serif;margin:4px 0 
 .lbl{font-size:12.5px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .lbl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 .tile .v{font-size:clamp(28px,6vw,36px);line-height:1.05;margin-top:4px;white-space:nowrap}.tile .u{font-size:13px;color:var(--mut);font-family:"Noto Sans Thai",sans-serif;font-style:normal;font-weight:500;margin-left:4px}
+#tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile.idle .v{color:var(--mut);opacity:.6}
 .tile.warn{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset,0 0 26px -6px var(--red)}.tile.warn .v{color:var(--red)}
 .bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;border-radius:5px;background:var(--ac);transition:width .3s}
@@ -391,7 +392,7 @@ function go(v){view=v;document.querySelectorAll('.tab').forEach(t=>t.classList.t
  if(v==='map'){requestAnimationFrame(sizeMap);updMapStats()}if(v==='trips')renderTrips();if(v==='fuel')renderFuel();if(v==='dtc')renderDtc();window.scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch(e){}}
 
 /* ---------- live data (only from the gauge) ---------- */
-const L={rpm:null,spd:null,tps:null,temp:null,afr:null,bat:null,inj:null,fuel:null,kml:null,odo:null,gear:null,lat:null,lon:null,sats:null,fix:0};
+const L={rpm:null,spd:null,tps:null,temp:null,afr:null,bat:null,inj:null,kml:null,odo:null,gear:null,lat:null,lon:null,sats:null,fix:0};
 const hist=[],route=[],trip={rec:false,t0:0,dist:0,max:0,sum:0,n:0};
 const has=k=>typeof L[k]==='number'&&isFinite(L[k]);
 const MAXR=()=>BIKES[S.bike][2]>10000?12000:10000;
@@ -406,12 +407,12 @@ function drawDial(){const mx=MAXR(),red=S.al.rpm/mx;let t='';
 function updDial(){const f=has('rpm')?Math.min(1,L.rpm/MAXR()):0,d=f<.004?'':arc(0,f,146);$('dArc').setAttribute('d',d);$('dArcG').setAttribute('d',d);
  $('dSpd').textContent=has('spd')?Math.round(L.spd):'--';$('dRpm').textContent=has('rpm')?(Math.round(L.rpm/10)*10).toLocaleString()+' rpm':'-- rpm';$('dGear').textContent=L.gear==null?'-':L.gear;
  $('sOdo').textContent=has('odo')?L.odo.toFixed(0):'--';$('sSat').textContent=has('sats')?L.sats:'--'}
-const IC={afr:'<path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/>',temp:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>',bat:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',tps:'<path d="M4 18h16M7 14l4-6 3 4 3-5"/>',fuel:'<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12"/>',kml:'<path d="M4 17a8 8 0 1 1 16 0M12 17l3-4"/>'};
-const TILES=[['afr','AFR','A/F',1,10,18],['temp','อุณหภูมิน้ำ','°C',0,20,120],['bat','แบตเตอรี่','V',1,10,15],['tps','คันเร่ง','%',0,0,100],['fuel','น้ำมันในถัง','L',2,0,0],['kml','อัตราสิ้นเปลือง','km/L',1,0,80]];
+const IC={afr:'<path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/>',temp:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>',bat:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',tps:'<path d="M4 18h16M7 14l4-6 3 4 3-5"/>',kml:'<path d="M4 17a8 8 0 1 1 16 0M12 17l3-4"/>'};
+const TILES=[['afr','AFR','A/F',1,10,18],['temp','อุณหภูมิน้ำ','°C',0,20,120],['bat','แบตเตอรี่','V',1,10,15],['tps','คันเร่ง','%',0,0,100],['kml','อัตราสิ้นเปลือง','km/L',1,0,80]];
 $('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="card glass tile idle" id="t-${k}"><div class="lbl"><span>${l}</span><svg viewBox="0 0 24 24">${IC[k]}</svg></div><div class="v num"><span id="tv-${k}">--</span><span class="u">${u}</span></div><div class="bar"><i id="tb-${k}"></i></div></div>`).join('');
-const warnOf=k=>has(k)&&((k==='temp'&&L.temp>=S.al.temp)||(k==='bat'&&L.bat<S.al.bat)||(k==='afr'&&has('tps')&&L.tps>5&&(L.afr>S.al.afr||L.afr<11))||(k==='fuel'&&L.fuel<BIKES[S.bike][1]*.15));
-function updTiles(){for(const[k,,,d,lo,hi]of TILES){const ok=has(k),mx=k==='fuel'?BIKES[S.bike][1]:hi;$('tv-'+k).textContent=ok&&!(k==='kml'&&!L.kml)?L[k].toFixed(d):'--';$('tb-'+k).style.width=ok?Math.max(0,Math.min(100,(L[k]-lo)/(mx-lo)*100))+'%':'0';$('t-'+k).classList.toggle('idle',!ok);$('t-'+k).classList.toggle('warn',warnOf(k))}
- const m=[];if(has('rpm')&&L.rpm>=S.al.rpm)m.push('รอบสูง เปลี่ยนเกียร์');if(warnOf('temp'))m.push('เครื่องร้อนจัด');if(warnOf('bat'))m.push('แบตต่ำ');if(warnOf('fuel'))m.push('น้ำมันใกล้หมด');if(warnOf('afr'))m.push('AFR ผิดปกติ');
+const warnOf=k=>has(k)&&((k==='temp'&&L.temp>=S.al.temp)||(k==='bat'&&L.bat<S.al.bat)||(k==='afr'&&has('tps')&&L.tps>5&&(L.afr>S.al.afr||L.afr<11)));
+function updTiles(){for(const[k,,,d,lo,hi]of TILES){const ok=has(k);$('tv-'+k).textContent=ok&&!(k==='kml'&&!L.kml)?L[k].toFixed(d):'--';$('tb-'+k).style.width=ok?Math.max(0,Math.min(100,(L[k]-lo)/(hi-lo)*100))+'%':'0';$('t-'+k).classList.toggle('idle',!ok);$('t-'+k).classList.toggle('warn',warnOf(k))}
+ const m=[];if(has('rpm')&&L.rpm>=S.al.rpm)m.push('รอบสูง เปลี่ยนเกียร์');if(warnOf('temp'))m.push('เครื่องร้อนจัด');if(warnOf('bat'))m.push('แบตต่ำ');if(warnOf('afr'))m.push('AFR ผิดปกติ');
  $('alert').classList.toggle('on',m.length>0);$('alertTxt').textContent=m.join(' · ')}
 const sp=$('spark');
 function drawSpark(){const W=sp.clientWidth,H=sp.clientHeight,d=devicePixelRatio||1;if(!W)return;if(sp.width!==W*d){sp.width=W*d;sp.height=H*d}const x=sp.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
@@ -605,7 +606,7 @@ async function unlock(){let code=$('gcCode').value.replace(/\s+/g,'');if(/^test-
 /* ---------- SIMULATED GAUGE (no hardware yet) ----------
    A pretend gauge inside the browser that speaks the same WebSocket + HTTP API as the real ESP32,
    so every button can be tried now. Only used when the page is NOT served by a real gauge. Clearly labelled "จำลอง". */
-const SIM={on:false,timer:null,t:0,dist:0,fuel:3.4,temp:58};
+const SIM={on:false,timer:null,t:0,dist:0,temp:58};
 const simHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
 function simState(){let g=LS.get('simgauge',null);if(!g||!g.id){g={id:'SG-'+simHex(3),license:null,theme:null,logo:false,trips:simTrips()};simSave(g)}return g}
 function simSave(g){if(!LS.set('simgauge',g))LS.set('simgauge',{...g,theme:g.theme&&{...g.theme,img:null}})}
@@ -618,8 +619,8 @@ function simFrame(dt){SIM.t+=dt;const c=SIM.t%40;/* 40 s loop: idle → pull awa
  let spd=c<4?0:c<14?(c-4)*7:c<28?70+6*Math.sin(c*.7):c<36?70-(c-28)*8.6:0;spd=Math.max(0,spd);
  const gear=spd<1?'N':spd<18?1:spd<34?2:spd<52?3:4,rpm=gear==='N'?1450+Math.random()*60:Math.min(10500,Math.max(2200,spd*GEAR_RATIO[gear]+400));
  const tps=c>=4&&c<14?62:c>=14&&c<28?28+8*Math.sin(c):3;SIM.temp=Math.min(92,SIM.temp+dt*.25);SIM.dist+=spd/3.6*dt;
- const inj=+(1.6+tps*.045).toFixed(2),lph=rpm*inj*0.00011;SIM.fuel=Math.max(.2,SIM.fuel-lph*dt/3600);
- const p=loopPt(SIM.dist,1.2),o={t:'live',rpm:Math.round(rpm),spd:Math.round(spd),tps:Math.round(tps),temp:Math.round(SIM.temp),afr:+(tps>50?13.1:14.6+Math.random()*.3).toFixed(1),bat:+(13.9+Math.random()*.1).toFixed(2),inj,fuel:+SIM.fuel.toFixed(2),odo:+(12840+SIM.dist/1000).toFixed(1),gear,gps:{lat:p.lat,lon:p.lon,sats:11,fix:3}};
+ const inj=+(1.6+tps*.045).toFixed(2),lph=rpm*inj*0.00011;
+ const p=loopPt(SIM.dist,1.2),o={t:'live',rpm:Math.round(rpm),spd:Math.round(spd),tps:Math.round(tps),temp:Math.round(SIM.temp),afr:+(tps>50?13.1:14.6+Math.random()*.3).toFixed(1),bat:+(13.9+Math.random()*.1).toFixed(2),inj,odo:+(12840+SIM.dist/1000).toFixed(1),gear,gps:{lat:p.lat,lon:p.lon,sats:11,fix:3}};
  if(spd>3)o.kml=+Math.min(70,spd/Math.max(.05,lph)).toFixed(1);return o}
 class SimSocket{constructor(){this.readyState=0;setTimeout(()=>{if(this.readyState!==0)return;this.readyState=1;this.onopen&&this.onopen();let last=performance.now();
   clearInterval(SIM.timer);SIM.timer=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-last)/1000);last=n;this.emit(simFrame(dt))},100)},450)}
@@ -667,7 +668,7 @@ function connect(){want=true;clearTimeout(retry);if(!onGaugeHost()){SIM.on=true;
  const to=setTimeout(()=>{if(ws.readyState!==1){try{ws.close()}catch(e){}}},5000);
  ws.onopen=()=>{clearTimeout(to);WS=ws;lastMsg=Date.now();setConn('on');send({cmd:'hello'});const t=curTheme();send({cmd:'theme',accent:getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),name:t.name});send({cmd:'alerts',...S.al});send({cmd:'bike',index:S.bike});trip.t0=Date.now();fetchInfo()};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}lastMsg=Date.now();
-  if(m.t==='live'){for(const k of['rpm','spd','tps','temp','afr','bat','inj','fuel','kml','odo'])if(typeof m[k]==='number')L[k]=m[k];if(m.gear!=null)L.gear=String(m.gear);
+  if(m.t==='live'){for(const k of['rpm','spd','tps','temp','afr','bat','inj','kml','odo'])if(typeof m[k]==='number')L[k]=m[k];if(m.gear!=null)L.gear=String(m.gear);
    if(m.gps){if(typeof m.gps.lat==='number'&&typeof m.gps.lon==='number'){L.lat=m.gps.lat;L.lon=m.gps.lon}if(typeof m.gps.sats==='number')L.sats=m.gps.sats;if(typeof m.gps.fix==='number')L.fix=m.gps.fix;if(typeof m.gps.spd==='number'&&typeof m.spd!=='number')L.spd=m.gps.spd}onData()}
   if(m.t==='dtc'&&Array.isArray(m.codes)){clearTimeout(dtcTimer);dtc=m.codes.map(c=>[String(c[0]),c[1]?1:0]);dtcAt=new Date();renderDtc()}};
  ws.onclose=()=>{clearTimeout(to);if(WS===ws||!WS){WS=null;setConn(want?'try':'off');if(want&&!SIM.on)retry=setTimeout(connect,3000)}};ws.onerror=()=>{}}
